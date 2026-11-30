@@ -315,6 +315,8 @@ window.DOMINO_CONFIG = {
   ADSENSE_SLOT_BANNER: "",   // ad unit id for the bottom banner
   ADSENSE_SLOT_ROUND: ""     // ad unit id for the between-rounds box
 };
+
+window.DOMINO_CONFIG = Object.assign(window.DOMINO_CONFIG || {}, {"TURN_URL": "turn:global.relay.metered.ca:80,turn:global.relay.metered.ca:80?transport=tcp,turn:global.relay.metered.ca:443,turns:global.relay.metered.ca:443?transport=tcp", "TURN_USER": "ca35ff346f0e32df4a71688d", "TURN_CRED": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"});
 </script><script>/* Domino engine: pure game logic, JSON-serialisable state. */
 (function (root) {
   const E = {};
@@ -1582,7 +1584,7 @@ function settingsPage(body) {
   body.innerHTML = `<div class="card">${sw('s-music', PF.music, t('music'))}${sw('s-sfx', PF.sfx, t('sfx'))}${sw('s-mode', PF.mode === 'light', t('lightmode'))}${sw('s-3d', D3, t('d3'))}<div class="srow"><span>${t('lang2')}</span><button class="sec" id="s-lang">${lang === 'ar' ? 'English' : 'عربي'}</button></div></div>
   <div class="card"><h3>${t('board')}</h3><div class="sw5">${Object.keys(BOARDS).map((k, i) => `<button class="bsw ${PF.board === k ? 'sel' : ''}" data-b="${k}" style="background:radial-gradient(circle at 40% 35%,${BSW[k][0]},${BSW[k][1]})"><small>${t('boards')[i]}</small></button>`).join('')}</div></div>
   <div class="card"><h3>${t('tiles')}</h3><div class="sw5">${['ivory', 'ebony', 'sky', 'cb'].map((k, i) => `<button class="tsw ${PF.tiles === k ? 'sel' : ''}" data-t="${k}" data-tiles="${k}">${tsv(k)}<small>${t('tilesn')[i]}</small></button>`).join('')}</div></div>
-  <div class="card"><button class="sec" id="s-tut">${t('tut')}</button><button class="sec b-rules2" id="s-rules">${t('rules')}</button>${/github\.io|localhost/.test(location.host) ? `<a class="btnlink" href="Domino.apk" download>${t('apk')}</a>` : ''}</div>`;
+  <div class="card"><button class="sec" id="s-tut">${t('tut')}</button><button class="sec b-rules2" id="s-rules">${t('rules')}</button>${/github\.io|localhost/.test(location.host) ? `<a class="btnlink" href="Domino.apk" download>${t('apk')}</a><a class="btnlink" href="Domino-Windows.zip" download>${lang === 'ar' ? 'حمّل نسخة ويندوز' : 'Download Windows version'}</a>` : ''}</div>`;
   $('#s-music').onclick = () => { toggleMusic(); };
   $('#s-sfx').onclick = () => { PF.sfx = PF.sfx ? 0 : 1; savePF(); openPage('settings'); sfx('place'); };
   $('#s-mode').onclick = () => { PF.mode = PF.mode === 'dark' ? 'light' : 'dark'; savePF(); applyLook(); openPage('settings'); };
