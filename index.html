@@ -802,8 +802,8 @@ function attachCall(call) {
 }
 function callAll() {
   if (!G.net || !mic.stream) return;
-  const me = G.net.peer.id;
-  for (const pid of Object.values(G.peers || {})) { if (!pid || pid === me || mic.called.has(pid)) continue; mic.called.add(pid); attachCall(G.net.peer.call(pid, mic.stream)); }
+  const me = G.net.vpeer && G.net.vpeer.id; if (!G.net.vpeer) return;
+  for (const pid of Object.values(G.peers || {})) { if (!pid || pid === me || mic.called.has(pid)) continue; mic.called.add(pid); attachCall(G.net.vpeer.call(pid, mic.stream)); }
 }
 async function toggleMic() {
   if (G.role === 'solo') return;
@@ -816,50 +816,111 @@ async function toggleMic() {
 function toggleMute() { mic.muted = !mic.muted; Object.entries(mic.audio).forEach(([k, a]) => (a.muted = mic.muted || mic.pm.has(k))); render(); }
 function togglePlayerMute(seat) { const id = G.peers && G.peers[seat]; if (!id) return; if (mic.pm.has(id)) mic.pm.delete(id); else mic.pm.add(id); if (mic.audio[id]) mic.audio[id].muted = mic.muted || mic.pm.has(id); render(); }
 
+// ---------- transport: Supabase Realtime broadcast (server relayed, works behind any NAT)
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }];
+function openChan(code, host, onmsg, onstat) {
+  const topic = 'realtime:dm-' + code, id = 'c' + Math.random().toString(36).slice(2, 10);
+  let ws = null, ref = 1, joined = false, dead = false, everUp = false, queue = [], hbT = null, retry = 0;
+  const raw = (p) => { try { ws.send(JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event: 'm', payload: p }, ref: String(++ref) })); } catch (e) {} };
+  const c = {
+    id, up: () => everUp, ready: () => joined,
+    send(to, m) { const p = { ...m, to, from: id }; if (!joined) { if (queue.length < 50) queue.push(p); return; } raw(p); },
+    close() { dead = true; clearInterval(hbT); try { ws.close(); } catch (e) {} }
+  };
+  function connect() {
+    if (dead) return;
+    try { ws = new WebSocket(SB.url.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + SB.key + '&vsn=1.0.0'); } catch (e) { setTimeout(connect, 2000); return; }
+    const mine = ws;
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } }, ref: 'j1', join_ref: 'j1' }));
+      clearInterval(hbT); hbT = setInterval(() => { try { mine.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); } catch (e) {} }, 20000);
+    };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.event === 'phx_reply' && m.ref === 'j1') { if (m.payload && m.payload.status === 'ok') { joined = true; everUp = true; retry = 0; const q = queue; queue = []; q.forEach(raw); onstat('up'); } else { onstat('error'); } }
+      else if (m.event === 'broadcast' && m.topic === topic) {
+        const p = m.payload && m.payload.payload; if (!p || p.from === id) return;
+        if (p.to === id || p.to === '*' || (p.to === 'H' && host)) onmsg(p);
+      }
+    };
+    ws.onclose = () => { if (ws !== mine) return; joined = false; clearInterval(hbT); if (!dead) { onstat('down'); setTimeout(connect, Math.min(4000, 400 * ++retry)); } };
+    ws.onerror = () => {};
+  }
+  connect();
+  return c;
+}
+function initVoice() {
+  loadPeer(() => {
+    try {
+      const peer = new Peer(undefined, { config: { iceServers: ICE } }); const g = G; G.net.vpeer = peer;
+      setupVoiceHandlers(peer);
+      peer.on('open', (vid) => {
+        if (G !== g) return; G.vid = vid;
+        if (G.role === 'host') { G.peers[0] = vid; if (G.lobby) lobbyBroadcast(); else hostSend(); }
+        else if (G.net.conn) G.net.conn.send({ t: 'vid', vid });
+      });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+      peer.on('error', () => {});
+    } catch (e) {}
+  });
+}
+const myAvStr = () => (typeof myAv === 'function' ? myAv() : null);
 function hostRoom(opts) {
   opts = opts && opts.code ? opts : {};
   const cfg = readCfg(); LS('dm_name', myName());
-  loadPeer(() => {
-    const code = opts.code || randCode(); const peer = new Peer('dmn-' + code);
-    G = { role: 'host', seat: 0, cfg, code, autostart: !!opts.auto, st: null, net: { peer, conns: {} }, peers: {}, lobby: true };
-    const names = new Array(cfg.n).fill(null); names[0] = myName();
-    const types = new Array(cfg.n).fill('bot'); types[0] = 'human';
-    G.st = E.newMatch({ ...cfg, names: names.map((n, i) => n || (lang === 'ar' ? 'كمبيوتر ' : 'CPU ') + i), types });
-    G.st.players.forEach((p, i) => { if (i > 0) p.empty = true; });
-    peer.on('open', (id) => { G.peers[0] = id; showLobby(); if (opts.auto) G.quickTimer = setTimeout(() => { if (G.lobby && G.st.players.some((q, i) => i > 0 && !q.empty)) startOnline(); }, 20000); });
-    peer.on('error', (e) => { if (e.type === 'unavailable-id' && opts.onTaken) { try { peer.destroy(); } catch (x) {} return opts.onTaken(); } alert(t('noroom') + ' ' + (e.type || '')); });
-    setupVoiceHandlers(peer);
-    peer.on('connection', (conn) => {
-      conn.on('data', (m) => {
-        if (m.t === 'hello') return onHello(conn, m);
-        const seat = conn.seat; if (seat == null) return;
-        G.seen[seat] = Date.now();
-        if (m.t === 'act') hostApply(seat, m.a);
-        else if (m.t === 'mic') { G.st.players[seat].mic = !!m.on; if (G.lobby) lobbyBroadcast(); else hostSend(); }
-        else if (m.t === 'bye') { conn.bye = true; dropSeat(seat, conn, true); }
-      });
-      conn.on('close', () => { if (conn.seat != null && G.net.conns[conn.seat] === conn && !conn.bye) dropSeat(conn.seat, conn, false); });
-    });
-    G.seen = {};
-    const myG = G; G.hb = setInterval(() => { if (G !== myG) { clearInterval(myG.hb); return; } for (const [s, c] of Object.entries(G.net.conns)) if (Date.now() - (G.seen[s] || 0) > 12000) { try { c.close(); } catch (e) {} dropSeat(+s, c, false); } }, 4000);
-  });
+  const code = opts.code || randCode();
+  const names = new Array(cfg.n).fill(null); names[0] = myName();
+  const types = new Array(cfg.n).fill('bot'); types[0] = 'human';
+  const st = E.newMatch({ ...cfg, names: names.map((n, i) => n || (lang === 'ar' ? 'كمبيوتر ' : 'CPU ') + i), types });
+  st.players.forEach((p, i) => { if (i > 0) p.empty = true; });
+  st.players[0].av = myAvStr();
+  const myG = G = { role: 'host', seat: 0, cfg, code, autostart: !!opts.auto, st, net: { conns: {}, byCid: {}, chan: null, vpeer: null }, peers: {}, lobby: true, seen: {}, hid: Math.random().toString(36).slice(2), opts };
+  const chan = G.net.chan = openChan(code, true, (p) => {
+    if (G !== myG) return;
+    if (p.t === 'announce') { if (G.autostart && G.lobby && p.hid < G.hid && !Object.keys(G.net.conns).length) { const c0 = G.code, o = G.opts; leave(); setTimeout(() => joinRoom(c0, { quick: true, onFail: () => hostRoom(o), onFull: o.onFull }), 200); } return; }
+    const cid = p.from;
+    if (p.t === 'hello') {
+      const conn = { cid, open: true, peer: p.vid || null, seat: null, send: (m) => chan.send(cid, m), close() { conn.open = false; } };
+      G.net.byCid[cid] = conn; onHello(conn, p); return;
+    }
+    const conn = G.net.byCid[cid]; if (!conn || conn.seat == null || G.net.conns[conn.seat] !== conn) return;
+    const seat = conn.seat; G.seen[seat] = Date.now();
+    if (p.t === 'act') hostApply(seat, p.a);
+    else if (p.t === 'mic') { G.st.players[seat].mic = !!p.on; if (G.lobby) lobbyBroadcast(); else hostSend(); }
+    else if (p.t === 'vid') { conn.peer = p.vid; G.peers[seat] = p.vid; if (G.lobby) lobbyBroadcast(); else hostSend(); }
+    else if (p.t === 'emo' && typeof emoRelay === 'function') emoRelay(seat, p.e);
+    else if (p.t === 'bye') { conn.bye = true; dropSeat(seat, conn, true); }
+  }, (s) => { if (G === myG && s === 'up') { showLobby(); } });
+  initVoice();
+  showLobby();
+  if (opts.auto) G.quickTimer = setInterval(() => { if (G !== myG) { clearInterval(myG.quickTimer); return; } chan.send('*', { t: 'announce', hid: G.hid }); }, 2000);
+  if (opts.auto) G.autoT = setTimeout(() => { if (G === myG && G.lobby && G.st.players.some((q, i) => i > 0 && !q.empty)) startOnline(); }, 20000);
+  G.hb = setInterval(() => {
+    if (G !== myG) { clearInterval(myG.hb); return; }
+    chan.send('*', { t: 'hb' });
+    for (const [s, c] of Object.entries(G.net.conns)) if (Date.now() - (G.seen[s] || 0) > 9000) { c.close(); dropSeat(+s, c, false); }
+  }, 3000);
 }
+
 function onHello(conn, m) {
   const st = G.st, tok = String(m.token || '');
   let seat = tok ? st.players.findIndex((p, i) => i > 0 && p.token === tok) : -1;
-  if (seat >= 0 && !G.lobby) { // reconnect
+  if (seat >= 0) { // reconnect
     const old = G.net.conns[seat]; if (old && old !== conn) { old.bye = true; try { old.close(); } catch (e) {} }
     conn.seat = seat; G.net.conns[seat] = conn; G.peers[seat] = conn.peer; G.seen[seat] = Date.now();
     st.players[seat].type = 'human';
     if (st.away && st.away.seat === seat) { delete st.away; clearTimeout(G.awayTimer); }
-    conn.send({ t: 'welcome', seat, cfg: G.cfg });
-    hostSend(); hostDrive(); return;
+    st.players[seat].empty = false; conn.send({ t: 'welcome', seat, cfg: G.cfg });
+    if (G.lobby) lobbyBroadcast(); else { hostSend(); hostDrive(); } return;
   }
   if (!G.lobby) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); return; }
   seat = st.players.findIndex((p, i) => i > 0 && p.empty);
   if (seat < 0) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); return; }
   conn.seat = seat; G.net.conns[seat] = conn; G.peers[seat] = conn.peer; G.seen[seat] = Date.now();
-  const p = st.players[seat]; p.empty = false; p.type = 'human'; p.token = tok || Math.random().toString(36).slice(2); p.name = String(m.name || '').slice(0, 16) || 'Guest ' + seat;
+  const p = st.players[seat]; p.empty = false; p.type = 'human'; p.token = tok || Math.random().toString(36).slice(2); p.name = String(m.name || '').slice(0, 16) || 'Guest ' + seat; p.av = m.av ? String(m.av).slice(0, 4) : null;
   conn.send({ t: 'welcome', seat, cfg: G.cfg });
   lobbyBroadcast();
   if (G.autostart && st.players.every((q) => !q.empty)) setTimeout(() => { if (G.lobby) startOnline(); }, 2500);
@@ -888,7 +949,7 @@ function forfeit(seat) {
   }
   hostSend(); hostDrive(); // 4 players: a bot takes the seat
 }
-function lobbyBroadcast() { showLobby(); for (const c of Object.values(G.net.conns)) c.send({ t: 'lobby', players: G.st.players.map((p) => ({ name: p.name, type: p.type, empty: !!p.empty, mic: p.mic })), peers: G.peers, cfg: G.cfg, code: G.code }); }
+function lobbyBroadcast() { showLobby(); for (const c of Object.values(G.net.conns)) c.send({ t: 'lobby', players: G.st.players.map((p) => ({ name: p.name, type: p.type, empty: !!p.empty, mic: p.mic, av: p.av })), peers: G.peers, cfg: G.cfg, code: G.code }); }
 function showLobby() {
   show('lobby');
   const L = G.lobbyView || { players: G.st && G.st.players.map((p) => ({ name: p.name, type: p.type, empty: !!p.empty })), code: G.code, cfg: G.cfg };
@@ -906,66 +967,73 @@ function startOnline() {
 function myToken() { let k = null; try { k = sessionStorage.getItem('dm_tok'); if (!k) { k = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('dm_tok', k); } } catch (e) { k = 'tok' + Math.random(); } return k; }
 function joinRoom(codeArg, jopts) {
   jopts = jopts || {};
-  const code = (typeof codeArg === 'string' ? codeArg : $('#f-code').value).trim().toUpperCase(); if (!code) return;
+  const code = (typeof codeArg === 'string' ? codeArg : $('#f-code').value).trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) { alert(t('nocode')); return; }
   LS('dm_name', myName());
-  loadPeer(() => {
-    const peer = new Peer(); G = { role: 'guest', seat: 0, st: null, net: { peer, conn: null }, peers: {}, lobbyView: null, code, jopts };
-    setupVoiceHandlers(peer);
-    peer.on('error', (e) => { if (G.reconnecting) return; if (jopts.onFail) { try { peer.destroy(); } catch (x) {} return jopts.onFail(); } alert(t('noroom')); show('home'); });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-    peer.on('open', () => connectGuest(code, true));
-  });
+  const myG = G = { role: 'guest', seat: 0, st: null, net: { conns: {}, chan: null, conn: null, vpeer: null }, peers: {}, lobbyView: null, code, jopts, joined: false, lastHost: Date.now(), t0: Date.now() };
+  const chan = G.net.chan = openChan(code, false, (m) => onGuestMsg(myG, m), () => {});
+  G.net.conn = { open: true, send: (m) => chan.send('H', m) };
+  initVoice();
+  const hello = () => chan.send('H', { t: 'hello', name: myName(), token: myToken(), av: myAvStr(), vid: G.vid || null });
+  const lim = jopts.quick ? 4500 : 9000;
+  showAway(t('joining'), lim);
+  G.helloT = setInterval(() => {
+    if (G !== myG) { clearInterval(myG.helloT); return; }
+    if (myG.joined) { clearInterval(myG.helloT); return; }
+    if (Date.now() - myG.t0 > lim) {
+      clearInterval(myG.helloT); const up = chan.up(); const jf = jopts.onFail; hide('away');
+      if (jf) { G.leaving = true; chan.close(); return jf(); }
+      leave(); alert(up ? t('noroom2') : t('neterr')); return;
+    }
+    if (chan.ready()) hello();
+  }, 1200);
+  setTimeout(() => { if (G === myG && chan.ready()) hello(); }, 400);
+  G.watch = setInterval(() => {
+    if (G !== myG) { clearInterval(myG.watch); return; }
+    if (!myG.joined || myG.leaving) return;
+    const silent = Date.now() - myG.lastHost;
+    if (silent > 10000 && !myG.reconnecting) { myG.reconnecting = true; myG.rcAt = Date.now(); showAway(t('reconn'), 30000); }
+    if (myG.reconnecting) {
+      if (Date.now() - myG.rcAt > 32000) { clearInterval(myG.watch); myG.leaving = true; leave(); alert(t('hostleft')); return; }
+      if (chan.ready()) hello();
+    }
+  }, 2500);
 }
-function connectGuest(code, first) {
-  const peer = G.net.peer;
-  const conn = peer.connect('dmn-' + code, { reliable: true }); G.net.conn = conn;
-  const to = setTimeout(() => { if (first) { const jf = G.jopts && G.jopts.onFail; if (jf) { try { peer.destroy(); } catch (x) {} return jf(); } alert(t('noroom')); show('home'); } }, 12000);
-  conn.on('open', () => {
-    clearTimeout(to); G.reconnecting = false; hide('away');
-    conn.send({ t: 'hello', name: myName(), token: myToken() });
-    clearInterval(G.ping); G.ping = setInterval(() => { try { conn.send({ t: 'ping' }); } catch (e) {} }, 4000);
-  });
-  conn.on('data', (m) => {
-    if (m.t === 'full') { const jf = G.jopts && G.jopts.onFail; if (jf) { G.leaving = true; try { G.net.peer.destroy(); } catch (x) {} return jf(); } alert(t('full')); show('home'); }
-    else if (m.t === 'hostbye') { G.leaving = true; alert(t('hostleft')); leave(); }
-    else if (m.t === 'welcome') { G.seat = m.seat; G.cfg = m.cfg; }
-    else if (m.t === 'lobby') { G.peers = m.peers; G.lobbyView = m; G.cfg = m.cfg; if (mic.stream) callAll(); if (!G.st) showLobby(); }
-    else if (m.t === 'state') { G.st = m.v; G.peers = m.v.peers || G.peers; G.awayAt = Date.now(); if (mic.stream) callAll(); sel = G.st.turn === G.seat ? sel : null; render(); }
-  });
-  conn.on('close', () => {
-    clearTimeout(to); clearInterval(G.ping);
-    if (G.leaving) return;
-    if (!G.st) { alert(t('hostleft')); leave(); return; }
-    startReconnect(code);
-  });
+function onGuestMsg(g, m) {
+  if (G !== g) return;
+  g.lastHost = Date.now();
+  if (g.reconnecting && (m.t === 'state' || m.t === 'welcome' || m.t === 'hb' || m.t === 'lobby')) { g.reconnecting = false; hide('away'); }
+  if (m.t === 'full') { clearInterval(g.helloT); hide('away'); const jf = g.jopts && (g.jopts.onFull || g.jopts.onFail); if (jf) { g.leaving = true; g.net.chan.close(); return jf(); } leave(); alert(t('full')); }
+  else if (m.t === 'hostbye') { g.leaving = true; alert(t('hostleft')); leave(); }
+  else if (m.t === 'welcome') {
+    if (!g.joined) { g.joined = true; hide('away'); clearInterval(g.helloT); const conn = g.net.conn; clearInterval(g.ping); g.ping = setInterval(() => conn.send({ t: 'ping' }), 3000); }
+    g.seat = m.seat; g.cfg = m.cfg;
+  }
+  else if (m.t === 'lobby') { G.peers = m.peers; G.lobbyView = m; G.cfg = m.cfg; if (mic.stream) callAll(); if (!G.st) showLobby(); }
+  else if (m.t === 'state') { G.st = m.v; G.peers = m.v.peers || G.peers; G.awayAt = Date.now(); if (mic.stream) callAll(); sel = G.st.turn === G.seat ? sel : null; render(); }
+  else if (m.t === 'emo' && typeof showEmo === 'function') { if (m.seat !== G.seat) showEmo(m.seat, m.e); }
 }
-function startReconnect(code) {
-  if (G.reconnecting) return;
-  G.reconnecting = true; const t0 = Date.now();
-  showAway(t('reconn'), 30000);
-  const iv = setInterval(() => {
-    if (!G.reconnecting) { clearInterval(iv); return; }
-    if (Date.now() - t0 > 30000) { clearInterval(iv); G.reconnecting = false; alert(t('hostleft')); leave(); return; }
-    try { if (G.net.peer.disconnected) G.net.peer.reconnect(); connectGuest(code, false); } catch (e) {}
-  }, 3000);
-}
+
 function hide(id) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
 function showAway(text, ms) { const e = $('#away'); e.style.display = 'flex'; e.dataset.text = text; e.dataset.end = Date.now() + ms; tickAway(); }
 function tickAway() { const e = $('#away'); if (e.style.display === 'none') return; const left = Math.max(0, Math.ceil((+e.dataset.end - Date.now()) / 1000)); e.textContent = '⏳ ' + e.dataset.text + ' ' + left + 's'; }
 setInterval(tickAway, 500);
 function quickMatch(k) {
-  k = k || 0; if (k > 3) { alert(t('noroom')); show('home'); return; }
-  const cfg = readCfg(); const code = 'Q' + (cfg.mode === 'egy' ? 'E' : 'F') + cfg.n + (cfg.mode === 'egy' ? cfg.target : cfg.target) + k;
-  $('#b-quick').disabled = true; setTimeout(() => ($('#b-quick').disabled = false), 4000);
-  hostRoom({ code, auto: true, onTaken: () => joinRoom(code, { onFail: () => quickMatch(k + 1) }) });
+  k = k || 0; if (k > 4) { alert(t('noroom2')); show('home'); return; }
+  const cfg = readCfg(); const code = 'Q' + (cfg.mode === 'egy' ? 'E' : 'F') + cfg.n + cfg.target + 'X' + k;
+  const b = $('#b-quick'); b.disabled = true; setTimeout(() => (b.disabled = false), 5000);
+  const opts = { code, auto: true, onFull: () => quickMatch(k + 1) };
+  joinRoom(code, { quick: true, onFull: () => quickMatch(k + 1), onFail: () => setTimeout(() => hostRoom(opts), Math.random() * 1100) });
 }
+
 function inviteLink() { return location.origin + location.pathname + '?room=' + G.code; }
 function shareInvite() { const url = inviteLink(), txt = (lang === 'ar' ? 'تعالى نلعب دومينو: ' : 'Join my domino game: ') + url; if (navigator.share) navigator.share({ title: t('title'), text: txt, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert(t('copied'))); else prompt('', txt); }
 function leave() {
-  clearTimeout(botTimer); clearTimeout(G.awayTimer); clearInterval(G.hb); clearInterval(G.ping); G.leaving = true; clearTimeout(G.quickTimer); G.reconnecting = false; hide('away');
+  clearTimeout(botTimer); clearTimeout(G.awayTimer); clearInterval(G.hb); clearInterval(G.ping); clearInterval(G.helloT); clearInterval(G.watch); G.leaving = true; clearInterval(G.quickTimer); clearTimeout(G.autoT); G.reconnecting = false; hide('away');
   try { if (G.role === 'host' && G.net) for (const c of Object.values(G.net.conns)) c.send({ t: 'hostbye' }); } catch (e) {}
-  try { if (G.role === 'guest' && G.net && G.net.conn && G.net.conn.open) G.net.conn.send({ t: 'bye' }); } catch (e) {}
-  try { if (G.net) { G.net.peer.destroy(); } } catch (e) {}
+  try { if (G.role === 'guest' && G.net && G.net.conn && G.net.chan && G.net.chan.ready()) G.net.conn.send({ t: 'bye' }); } catch (e) {}
+  const ch = G.net && G.net.chan, vp = G.net && G.net.vpeer;
+  setTimeout(() => { try { ch && ch.close(); } catch (e) {} }, 250);
+  try { vp && vp.destroy(); } catch (e) {}
   if (mic.stream) { mic.stream.getTracks().forEach((x) => x.stop()); mic.stream = null; }
   Object.values(mic.audio).forEach((a) => a.remove()); mic.audio = {}; mic.calls = {}; mic.called.clear();
   G = { role: 'solo', seat: 0, st: null, net: null, peers: {} };
@@ -973,6 +1041,8 @@ function leave() {
 }
 
 // ---------- online account (Supabase: email / guest / Google), leaderboard, friends
+Object.assign(T.ar,{nocode:'اكتب كود الغرفة الأول',joining:'بدخل الغرفة...',noroom2:'الغرفة مش موجودة. اتأكد من الكود وإن صاحب الغرفة لسه فاتحها.',neterr:'مش قادر أتصل بالسيرفر. اتأكد من النت وجرّب تاني.',roomcode:'كود الغرفة',copycode:'انسخ الكود'});
+Object.assign(T.en,{nocode:'Enter a room code first',joining:'Joining room...',noroom2:'Room not found. Check the code and that the host still has the room open.',neterr:'Cannot reach the server. Check your internet and try again.',roomcode:'Room code',copycode:'Copy code'});
 Object.assign(T.ar,{guestname:'ضيف',signsub:'سجّل أو أنشئ حساب',friendmode:'العب مع صحابك',settings:'إعدادات اللعبة',google:'جوجل',email:'الإيميل',pass:'الباسورد (6+ حروف)',login:'دخول',signup:'حساب جديد',guest:'العب كضيف',lb:'المتصدرين',friends:'الأصدقاء',mycode:'كودك',addf:'ضيف صديق بالكود',add:'ضيف',rating:'النقاط',nof:'لسه مفيش أصدقاء',nolb:'لسه مفيش لاعبين',err:'حصلت مشكلة، جرّب تاني',notfound:'الكود مش موجود',confirm:'ابعت لينك التأكيد للإيميل ثم ادخل',loading:'...'});
 Object.assign(T.en,{guestname:'Guest',signsub:'Sign in or create an account',friendmode:'Play with a friend',settings:'Game settings',google:'Google',email:'Email',pass:'Password (6+ chars)',login:'Sign in',signup:'Create account',guest:'Play as guest',lb:'Leaderboard',friends:'Friends',mycode:'Your code',addf:'Add a friend by code',add:'Add',rating:'Rating',nof:'No friends yet',nolb:'No players yet',err:'Something went wrong, try again',notfound:'Code not found',confirm:'Confirm via the email link, then sign in',loading:'...'});
 const SB = { url: CFG.SUPABASE_URL, key: CFG.SUPABASE_KEY };
