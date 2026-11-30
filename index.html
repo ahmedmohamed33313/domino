@@ -251,6 +251,14 @@ body:has(#game.on) #ad,body:has(#lobby.on) #ad{display:none}
 #game .score{font-size:.68rem;gap:2px 8px;padding:4px 8px;border-radius:12px;line-height:1.3}
 #game .score .pill{padding:0 6px;font-size:.66rem;white-space:nowrap}
 #game .hud{min-width:0;overflow:hidden}
+
+[data-d3="1"] .board{perspective:700px}
+[data-d3="1"] .board svg{transform:rotateX(28deg);transform-origin:center 60%;filter:drop-shadow(0 10px 7px rgba(0,0,0,.45))}
+.board svg{filter:none}
+#game.on{height:100dvh;max-height:100dvh;overflow:hidden}
+#game .table{min-height:0}.board{min-height:0!important}
+@media(max-height:560px){.eb{padding:.1em 0;font-size:1.1rem}#game{padding:4px;gap:3px}.gtop .ib{width:32px;height:32px}#game .score{font-size:.6rem}.opp .av{transform:scale(.8)}.hand .tl svg{width:28px;height:56px}.table{border-width:5px}}
+@media(max-height:560px){.opp .bk,.opp .pn,#msg,.hand+*{display:none}#me .pn{display:none}.pf .av{width:30px;height:30px}}
 </style></head><body>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
@@ -620,23 +628,26 @@ let D3 = LS('dm_3d') === '1';
 const TL = 60, TS = 30;
 const PIPS = { 0: [], 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
 function half(n, ox, oy, s) {
-  const g = s / 4; let o = '';
+  const g = s / 3.5; let o = '';
   for (const [cx, cy] of PIPS[n]) {
-    const x = ox + s / 2 + (cx - 1) * g * 1.12, y = oy + s / 2 + (cy - 1) * g * 1.12, r = s * 0.105;
+    const x = ox + s / 2 + (cx - 1) * g * 1.12, y = oy + s / 2 + (cy - 1) * g * 1.12, r = s * 0.118;
     o += `<circle cx="${x}" cy="${y + r * .18}" r="${r * 1.08}" fill="#fff" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#pg)"/>`;
   }
   return o;
 }
 // reading order values [a,b]; horizontal if w>h
 function tileSVG(w, h, a, b) {
-  const hor = w > h, s = hor ? w / 2 : h / 2, d = 3.2;
-  let body = `<rect x="1" y="${1 + d}" width="${w - 2}" height="${h - 2}" rx="7" fill="var(--tile-edge)"/>`;
-  body += `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="7" fill="url(#tg)" stroke="rgba(0,0,0,.28)" stroke-width="1"/>`;
-  body += `<rect x="2.6" y="2.6" width="${w - 5.2}" height="${h - 5.2}" rx="5.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>`;
+  const hor = w > h, s = hor ? w / 2 : h / 2, d = D3 ? 7 : 3.8, rx = Math.min(w, h) * 0.2;
+  let body = `<rect x="3" y="${3 + d + 1}" width="${w - 3}" height="${h - 3}" rx="${rx}" fill="#000" opacity=".38" filter="url(#ts)"/>`;
+  body += `<rect x="0.5" y="${0.5 + d}" width="${w - 1}" height="${h - 1}" rx="${rx}" fill="var(--tile-edge)"/>`;
+  body += `<rect x="0.5" y="${0.5 + d * .55}" width="${w - 1}" height="${h - 1}" rx="${rx}" fill="var(--tile-lo)"/>`;
+  body += `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${rx}" fill="url(#tg)" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`;
+  body += `<rect x="2.4" y="2.4" width="${w - 4.8}" height="${h - 4.8}" rx="${rx * .8}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`;
+  body += `<rect x="1" y="1" width="${w - 2}" height="${(h - 2) * .5}" rx="${rx}" fill="url(#gl)"/>`;
   const cx = w / 2, cy = h / 2;
   if (hor) body += `<line x1="${cx}" y1="6" x2="${cx}" y2="${h - 6}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/><line x1="${cx + 1.4}" y1="6" x2="${cx + 1.4}" y2="${h - 6}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>` + half(a, 0, 0, s) + half(b, s, 0, s);
   else body += `<line x1="6" y1="${cy}" x2="${w - 6}" y2="${cy}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/><line x1="6" y1="${cy + 1.4}" x2="${w - 6}" y2="${cy + 1.4}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>` + half(a, 0, 0, s) + half(b, 0, s, s);
-  body += `<circle cx="${cx}" cy="${cy}" r="2.1" fill="#c9a24a" stroke="#7a5a12" stroke-width=".6"/>`;
+  body += `<circle cx="${cx}" cy="${cy + .6}" r="2.6" fill="#000" opacity=".3"/><circle cx="${cx}" cy="${cy}" r="2.3" fill="#d8b04e" stroke="#7a5a12" stroke-width=".6"/><circle cx="${cx - .7}" cy="${cy - .7}" r=".8" fill="#fff" opacity=".8"/>`;
   return body;
 }
 function tileEl(a, b, cls) {
@@ -646,28 +657,56 @@ function tileEl(a, b, cls) {
 }
 
 // ---------- layout geometry
-function geometry(L) {
+function geometry(L, o) {
+  o = o || {}; const K1 = o.k1 || 4, K2 = o.k2 || 4;
   const rects = [], anchors = {};
   if (!L.center) return { rects, anchors };
   const c = L.center, cd = E.isDouble(c);
   const cw = cd ? TS : TL, ch = cd ? TL : TS;
-  const crect = { x: -cw / 2, y: -ch / 2, w: cw, h: ch, v: [c[0], c[1]] };
+  const crect = { x: -cw / 2, y: -ch / 2, w: cw, h: ch, v: [c[0], c[1]], hz: true };
   rects.push(crect);
   let spRect = L.spinner && L.spinner.at === 'C' ? crect : null;
-  let cur = crect.x + cw;
-  L.R.forEach((e, i) => { const d = e[0] === e[1], w = d ? TS : TL, h = d ? TL : TS; const r = { x: cur, y: -h / 2, w, h, v: [e[0], e[1]] }; rects.push(r); cur += w; if (L.spinner && L.spinner.at === 'R' && L.spinner.idx === i) spRect = r; });
-  anchors.R = { x: cur + 4, y: 0 };
-  cur = crect.x;
-  L.L.forEach((e, i) => { const d = e[0] === e[1], w = d ? TS : TL, h = d ? TL : TS; const r = { x: cur - w, y: -h / 2, w, h, v: [e[1], e[0]] }; rects.push(r); cur -= w; if (L.spinner && L.spinner.at === 'L' && L.spinner.idx === i) spRect = r; });
-  anchors.L = { x: cur - 4, y: 0 };
+  const arm = (arr, key, dirs, p0, h0) => {
+    let p = { x: p0.x, y: p0.y }, h = h0, di = 0, cnt = 0, d = dirs[0];
+    const legs = [K1, K2, 99];
+    arr.forEach((e, i) => {
+      const dbl = e[0] === e[1];
+      if (cnt >= legs[di] && di < 2) { di++; cnt = 0; const d2 = dirs[di];
+        const hz2 = d2.x !== 0, l2 = dbl ? TS : TL, t2 = dbl ? TL : TS;
+        const ln = hz2 ? l2 : l2, th = t2; // length along d2, thickness across
+        const cx = p.x + d.x * (th / 2) + d2.x * (ln / 2 - h / 2), cy = p.y + d.y * (th / 2) + d2.y * (ln / 2 - h / 2);
+        const w = hz2 ? ln : th, hh = hz2 ? th : ln;
+        const inn = e[0], out = e[1];
+        const v = (d2.x > 0 || d2.y > 0) ? [inn, out] : [out, inn];
+        const r = { x: cx - w / 2, y: cy - hh / 2, w, h: hh, v, hz: hz2 }; rects.push(r);
+        if (L.spinner && L.spinner.at === key && L.spinner.idx === i) spRect = r;
+        p = { x: cx + d2.x * ln / 2, y: cy + d2.y * ln / 2 }; h = th; d = d2; cnt = 1; return;
+      }
+      const hz = d.x !== 0, ln = dbl ? TS : TL, th = dbl ? TL : TS;
+      const cx = p.x + d.x * ln / 2, cy = p.y + d.y * ln / 2, w = hz ? ln : th, hh = hz ? th : ln;
+      const v = (d.x > 0 || d.y > 0) ? [e[0], e[1]] : [e[1], e[0]];
+      const r = { x: cx - w / 2, y: cy - hh / 2, w, h: hh, v, hz }; rects.push(r);
+      if (L.spinner && L.spinner.at === key && L.spinner.idx === i) spRect = r;
+      p = { x: p.x + d.x * ln, y: p.y + d.y * ln }; h = th; cnt++;
+    });
+    anchors[key] = { x: p.x + d.x * 18, y: p.y + d.y * 18 };
+  };
+  arm(L.R, 'R', [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }], { x: crect.x + cw, y: 0 }, ch);
+  arm(L.L, 'L', [{ x: -1, y: 0 }, { x: 0, y: -1 }, { x: 1, y: 0 }], { x: crect.x, y: 0 }, ch);
   if (spRect && E.spinnerOpen(L)) {
-    const sx = spRect.x + spRect.w / 2;
-    let cy = spRect.y;
-    L.U.forEach((e) => { const d = e[0] === e[1], w = d ? TL : TS, h = d ? TS : TL; const r = { x: sx - w / 2, y: cy - h, w, h, v: [e[1], e[0]] }; rects.push(r); cy -= h; });
-    anchors.U = { x: sx, y: cy - 4 };
-    cy = spRect.y + spRect.h;
-    L.D.forEach((e) => { const d = e[0] === e[1], w = d ? TL : TS, h = d ? TS : TL; const r = { x: sx - w / 2, y: cy, w, h, v: [e[0], e[1]] }; rects.push(r); cy += h; });
-    anchors.D = { x: sx, y: cy + 4 };
+    const sx = spRect.x + spRect.w / 2, sy = spRect.y + spRect.h / 2;
+    const side = (arr, dx, dy, key) => {
+      let px = sx + dx * (dx ? spRect.w / 2 : 0), py = sy + dy * (dy ? spRect.h / 2 : 0);
+      arr.forEach((e) => {
+        const dbl = e[0] === e[1], hzA = dx !== 0, ln = dbl ? TS : TL, th = dbl ? TL : TS;
+        const w = hzA ? ln : th, h = hzA ? th : ln;
+        const r = { x: px + (dx > 0 ? 0 : dx < 0 ? -w : -w / 2), y: py + (dy > 0 ? 0 : dy < 0 ? -h : -h / 2), w, h, v: (dx > 0 || dy > 0) ? [e[0], e[1]] : [e[1], e[0]], hz: hzA };
+        rects.push(r); px += dx * w; py += dy * h;
+      });
+      anchors[key] = { x: px + dx * 18, y: py + dy * 18 };
+    };
+    if (spRect.hz && spRect.h > spRect.w) { side(L.U, 0, -1, 'U'); side(L.D, 0, 1, 'D'); }
+    else { side(L.U, -1, 0, 'U'); side(L.D, 1, 0, 'D'); }
   }
   return { rects, anchors };
 }
@@ -762,8 +801,9 @@ function render() {
   }
   document.querySelectorAll('.opp .pf').forEach((e) => (e.onclick = () => togglePlayerMute(+e.dataset.seat)));
   // board
-  const { rects, anchors } = geometry(st.layout);
   const board = $('#board');
+  const portrait = (board.clientHeight || 400) > (board.clientWidth || 360) * 1.05;
+  const { rects, anchors } = geometry(st.layout, portrait ? { k1: 3, k2: 4 } : { k1: 5, k2: 2 });
   let sel2 = sel && st.turn === me && st.phase === 'play' ? sel : null;
   const moves = st.phase === 'play' && st.turn === me ? E.legalMoves(st, me) : [];
   if (!rects.length) {
@@ -774,8 +814,8 @@ function render() {
     for (const k in anchors) { const a = anchors[k]; minx = Math.min(minx, a.x - 24); maxx = Math.max(maxx, a.x + 24); miny = Math.min(miny, a.y - 24); maxy = Math.max(maxy, a.y + 24); }
     const pad = 14; minx -= pad; miny -= pad; maxx += pad; maxy += pad;
     const bw = maxx - minx, bh = maxy - miny;
-    const avail = board.clientWidth || 600;
-    const sc2 = Math.max(0.95, Math.min(2.1, avail / bw));
+    const avail = board.clientWidth || 600, availH = (board.clientHeight || 400) - 6;
+    const sc2 = Math.max(0.3, Math.min(2.1, avail / bw, availH / bh));
     let svg = `<svg width="${bw * sc2}" height="${bh * sc2}" viewBox="${minx} ${miny} ${bw} ${bh}">`;
     const lmv = st.lastMove && st.phase === 'play' ? st.lastMove.tile : null; const lk = st.round + ':' + st.log.length; const fresh = G.lk !== lk; G.lk = lk; try { onFresh(st, fresh, lmv); } catch (e) {}
     for (const r of rects) { const isNew = fresh && lmv && E.same(lmv, r.v); svg += `<g transform="translate(${r.x},${r.y})"><g class="${isNew ? 'drop' : ''}" style="transform-box:fill-box;transform-origin:center">${tileSVG(r.w, r.h, r.v[0], r.v[1])}</g></g>`; }
@@ -897,26 +937,86 @@ function startSolo() {
 const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, called: new Set() };
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
-function setupVoiceHandlers(peer) {
-  peer.on('call', (call) => { call.answer(mic.stream || undefined); attachCall(call); });
+const VX = { pcs: {}, timer: null };
+function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
+function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
+function vxAudio(rid, stream) {
+  let a = mic.audio[rid];
+  if (!a) { a = document.createElement('audio'); a.autoplay = true; a.playsInline = true; document.body.appendChild(a); mic.audio[rid] = a; }
+  a.srcObject = stream; a.muted = mic.muted || mic.pm.has(rid); watchAudio(rid, stream); a.play().catch(() => {});
 }
-function attachCall(call) {
-  call.on('stream', (s) => { let a = mic.audio[call.peer]; if (!a) { a = document.createElement('audio'); a.autoplay = true; document.body.appendChild(a); mic.audio[call.peer] = a; } a.srcObject = s; a.muted = mic.muted || mic.pm.has(call.peer); watchAudio(call.peer, s); a.play().catch(() => {}); });
-  mic.calls[call.peer] = call;
+function vxPc(rid, iid, callee) {
+  let e = VX.pcs[rid];
+  if (e && iid && e.iid !== iid) { vxClose(rid); e = null; }
+  if (e) return e;
+  const pc = new RTCPeerConnection({ iceServers: ICE, iceCandidatePoolSize: 2 });
+  const tr = callee ? null : pc.addTransceiver('audio', { direction: 'sendrecv' });
+  e = VX.pcs[rid] = { pc, tr, rid, iid: iid || Math.random().toString(36).slice(2), t0: Date.now(), bad: 0, pend: [], ok: false };
+  pc.onicecandidate = (ev) => { if (ev.candidate) vxSend(rid, { k: 'ice', i: e.iid, c: ev.candidate }); };
+  pc.ontrack = (ev) => vxAudio(rid, ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]));
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { e.bad = 0; if (!e.ok) { e.ok = true; if (VX.had) toast(lang === 'ar' ? '🔊 الصوت رجع' : '🔊 Voice reconnected'); VX.had = true; } } };
+  if (mic.stream && tr) { const tk = mic.stream.getAudioTracks()[0]; if (tk) tr.sender.replaceTrack(tk).catch(() => {}); }
+  return e;
 }
-function callAll() {
-  if (!G.net || !mic.stream) return;
-  const me = G.net.vpeer && G.net.vpeer.id; if (!G.net.vpeer) return;
-  for (const pid of Object.values(G.peers || {})) { if (!pid || pid === me || mic.called.has(pid)) continue; mic.called.add(pid); attachCall(G.net.vpeer.call(pid, mic.stream)); }
+async function vxOffer(rid) {
+  const e = vxPc(rid); const pc = e.pc;
+  try { const o = await pc.createOffer(); await pc.setLocalDescription(o); vxSend(rid, { k: 'off', i: e.iid, d: pc.localDescription }); } catch (x) { vxClose(rid); }
 }
+async function vxSig(p) {
+  if (!G || !G.vid || !p.vf) return; const rid = p.vf;
+  try {
+    if (p.k === 'off') {
+      const e = vxPc(rid, p.i, true); await e.pc.setRemoteDescription(p.d);
+      if (!e.tr) { e.tr = e.pc.getTransceivers().find((x) => x.receiver && x.receiver.track && x.receiver.track.kind === 'audio'); if (e.tr) { try { e.tr.direction = 'sendrecv'; } catch (x) {} if (mic.stream) { const tk = mic.stream.getAudioTracks()[0]; if (tk) e.tr.sender.replaceTrack(tk).catch(() => {}); } } }
+      for (const c of e.pend.splice(0)) await e.pc.addIceCandidate(c).catch(() => {});
+      const a = await e.pc.createAnswer(); await e.pc.setLocalDescription(a); vxSend(rid, { k: 'ans', i: e.iid, d: e.pc.localDescription });
+    } else if (p.k === 'ans') {
+      const e = VX.pcs[rid]; if (!e || e.iid !== p.i) return; await e.pc.setRemoteDescription(p.d);
+      for (const c of e.pend.splice(0)) await e.pc.addIceCandidate(c).catch(() => {});
+    } else if (p.k === 're') {
+      if (G.vid < rid) { vxClose(rid); vxOffer(rid); }
+    } else if (p.k === 'ice') {
+      const e = VX.pcs[rid]; if (!e || e.iid !== p.i) { if (!e) { const e2 = vxPc(rid, p.i, true); e2.pend.push(p.c); } return; }
+      if (e.pc.remoteDescription) await e.pc.addIceCandidate(p.c).catch(() => {}); else e.pend.push(p.c);
+    }
+  } catch (x) { vxClose(rid); }
+}
+function vxTick() {
+  if (!G || !G.vid || !G.net || G.role === 'solo' || typeof RTCPeerConnection === 'undefined') return;
+  const me = G.vid, want = new Set(Object.values(G.peers || {}).filter((x) => x && x !== me));
+  for (const rid of Object.keys(VX.pcs)) if (!want.has(rid) && VX.pcs[rid].t0 < Date.now() - 20000 && me < rid) { vxClose(rid); if (mic.audio[rid]) { mic.audio[rid].remove(); delete mic.audio[rid]; } }
+  for (const rid of want) {
+    const e = VX.pcs[rid];
+    if (!(me < rid)) { if (e) { const s2 = e.pc.connectionState; if (s2 === 'failed' || s2 === 'closed' || (s2 === 'disconnected' && ++e.bad > 2)) { vxClose(rid); vxSend(rid, { k: 're' }); } } continue; }
+    if (!e) { vxOffer(rid); continue; }
+    const st = e.pc.connectionState, age = Date.now() - e.t0;
+    if (st === 'failed' || st === 'closed' || (st === 'disconnected' && ++e.bad > 2) || ((st === 'new' || st === 'connecting') && age > 14000)) { if (VX.had || age > 14000) toast(lang === 'ar' ? '🔄 بنعيد توصيل الصوت...' : '🔄 Reconnecting voice...'); vxClose(rid); vxOffer(rid); }
+  }
+}
+function vxStop() { clearInterval(VX.timer); VX.timer = null; for (const r of Object.keys(VX.pcs)) vxClose(r); VX.had = false; }
 async function toggleMic() {
   if (G.role === 'solo') return;
-  if (mic.stream) { mic.stream.getTracks().forEach((x) => x.stop()); mic.stream = null; mic.called.clear(); Object.values(mic.calls).forEach((c) => c.close()); }
-  else { try { mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); mic.called.clear(); watchAudio('me', mic.stream); callAll(); } catch (e) { alert(t('micerr')); } }
+  if (mic.stream) { mic.stream.getTracks().forEach((x) => { x.onended = null; x.stop(); }); mic.stream = null; for (const e of Object.values(VX.pcs)) if (e.tr) e.tr.sender.replaceTrack(null).catch(() => {}); toast(lang === 'ar' ? '🎙️ المايك اتقفل' : '🎙️ Mic off'); }
+  else {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast(lang === 'ar' ? 'المتصفح ده مش بيدعم المايك' : 'This browser has no mic support'); return; }
+    try {
+      mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const tk = mic.stream.getAudioTracks()[0]; watchAudio('me', mic.stream);
+      for (const e of Object.values(VX.pcs)) if (e.tr) e.tr.sender.replaceTrack(tk).catch(() => {});
+      tk.onended = () => { if (mic.stream) { mic.stream = null; toast(lang === 'ar' ? 'المايك اتفصل' : 'Mic disconnected'); syncMicState(); } };
+      toast(lang === 'ar' ? '🎙️ المايك شغال' : '🎙️ Mic on');
+    } catch (e) {
+      const n = e && e.name; toast(n === 'NotFoundError' ? (lang === 'ar' ? 'مفيش ميكروفون في الجهاز' : 'No microphone found') : (lang === 'ar' ? 'المايك مقفول: اسمح للمتصفح بالميكروفون من إعدادات الموقع وجرّب تاني' : 'Mic blocked: allow microphone access in site settings and try again'));
+    }
+  }
+  syncMicState();
+}
+function syncMicState() {
   const on = !!mic.stream;
-  if (G.role === 'host') { G.st.players[G.seat].mic = on; if (G.lobby) lobbyBroadcast(); else hostSend(); } else G.net.conn.send({ t: 'mic', on });
+  if (G.role === 'host') { G.st.players[G.seat].mic = on; if (G.lobby) lobbyBroadcast(); else hostSend(); } else if (G.net && G.net.conn) G.net.conn.send({ t: 'mic', on });
   if (G.st && !G.lobby) render(); else showLobby();
 }
+document.addEventListener('click', () => { Object.values(mic.audio).forEach((a) => { if (a.paused) a.play().catch(() => {}); }); }, true);
 function toggleMute() { mic.muted = !mic.muted; Object.entries(mic.audio).forEach(([k, a]) => (a.muted = mic.muted || mic.pm.has(k))); render(); }
 function togglePlayerMute(seat) { const id = G.peers && G.peers[seat]; if (!id) return; if (mic.pm.has(id)) mic.pm.delete(id); else mic.pm.add(id); if (mic.audio[id]) mic.audio[id].muted = mic.muted || mic.pm.has(id); render(); }
 
@@ -925,6 +1025,8 @@ const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.goo
   { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
   { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
   { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }];
+try { if (CFG && CFG.TURN_URL) ICE.push({ urls: CFG.TURN_URL.split(','), username: CFG.TURN_USER, credential: CFG.TURN_CRED }); } catch (e) {}
+window.__dbg = { VX, mic, geometry, tileSVG, get G() { return G; } };
 function openChan(code, host, onmsg, onstat) {
   const topic = 'realtime:dm-' + code, id = 'c' + Math.random().toString(36).slice(2, 10);
   let ws = null, ref = 1, joined = false, dead = false, everUp = false, queue = [], hbT = null, retry = 0;
@@ -957,19 +1059,11 @@ function openChan(code, host, onmsg, onstat) {
   return c;
 }
 function initVoice() {
-  loadPeer(() => {
-    try {
-      const peer = new Peer(undefined, { config: { iceServers: ICE } }); const g = G; G.net.vpeer = peer;
-      setupVoiceHandlers(peer);
-      peer.on('open', (vid) => {
-        if (G !== g) return; G.vid = vid;
-        if (G.role === 'host') { G.peers[0] = vid; if (G.lobby) lobbyBroadcast(); else hostSend(); }
-        else if (G.net.conn) G.net.conn.send({ t: 'vid', vid });
-      });
-      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-      peer.on('error', () => {});
-    } catch (e) {}
-  });
+  if (!G.net || !G.net.chan) return;
+  G.vid = G.role === 'host' ? 'H' : G.net.chan.id;
+  if (G.role === 'host') { G.peers[0] = 'H'; if (G.lobby) lobbyBroadcast(); else hostSend(); }
+  else if (G.net.conn) G.net.conn.send({ t: 'vid', vid: G.vid });
+  clearInterval(VX.timer); VX.timer = setInterval(vxTick, 2000);
 }
 function hostRoom(opts) {
   opts = opts && opts.code ? opts : {};
@@ -982,6 +1076,7 @@ function hostRoom(opts) {
   st.players[0].av = myAvStr();
   const myG = G = { role: 'host', seat: 0, cfg, code, autostart: !!opts.auto, st, net: { conns: {}, byCid: {}, chan: null, vpeer: null }, peers: {}, lobby: true, seen: {}, hid: Math.random().toString(36).slice(2), opts };
   const chan = G.net.chan = openChan(code, true, (p) => {
+    if (p.t === 'sig') { vxSig(p); return; }
     if (G !== myG) return;
     if (p.t === 'announce') { if (G.autostart && G.lobby && p.hid < G.hid && !Object.keys(G.net.conns).length) { const c0 = G.code, o = G.opts; leave(); setTimeout(() => joinRoom(c0, { quick: true, onFail: () => hostRoom(o), onFull: o.onFull }), 200); } return; }
     const cid = p.from;
@@ -1073,7 +1168,7 @@ function joinRoom(codeArg, jopts) {
   const code = (typeof codeArg === 'string' ? codeArg : $('#f-code').value).trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) { alert(t('nocode')); return; }
   LS('dm_name', myName());
   const myG = G = { role: 'guest', seat: 0, st: null, net: { conns: {}, chan: null, conn: null, vpeer: null }, peers: {}, lobbyView: null, code, jopts, joined: false, lastHost: Date.now(), t0: Date.now() };
-  const chan = G.net.chan = openChan(code, false, (m) => onGuestMsg(myG, m), () => {});
+  const chan = G.net.chan = openChan(code, false, (m) => { if (m.t === 'sig') { vxSig(m); return; } onGuestMsg(myG, m); }, () => {}); G.vid = chan.id;
   G.net.conn = { open: true, send: (m) => chan.send('H', m) };
   initVoice();
   const hello = () => chan.send('H', { t: 'hello', name: myName(), token: myToken(), av: myAvStr(), vid: G.vid || null });
@@ -1111,8 +1206,8 @@ function onGuestMsg(g, m) {
     if (!g.joined) { g.joined = true; hide('away'); clearInterval(g.helloT); const conn = g.net.conn; clearInterval(g.ping); g.ping = setInterval(() => conn.send({ t: 'ping' }), 3000); }
     g.seat = m.seat; g.cfg = m.cfg;
   }
-  else if (m.t === 'lobby') { G.peers = m.peers; G.lobbyView = m; G.cfg = m.cfg; if (mic.stream) callAll(); if (!G.st) showLobby(); }
-  else if (m.t === 'state') { G.st = m.v; G.peers = m.v.peers || G.peers; G.awayAt = Date.now(); if (mic.stream) callAll(); sel = G.st.turn === G.seat ? sel : null; render(); }
+  else if (m.t === 'lobby') { G.peers = m.peers; G.lobbyView = m; G.cfg = m.cfg; if (!G.st) showLobby(); }
+  else if (m.t === 'state') { G.st = m.v; G.peers = m.v.peers || G.peers; G.awayAt = Date.now(); sel = G.st.turn === G.seat ? sel : null; render(); }
   else if (m.t === 'emo' && typeof showEmo === 'function') { if (m.seat !== G.seat) showEmo(m.seat, m.e); }
 }
 
@@ -1134,11 +1229,10 @@ function leave() {
   clearTimeout(botTimer); clearTimeout(G.awayTimer); clearInterval(G.hb); clearInterval(G.ping); clearInterval(G.helloT); clearInterval(G.watch); G.leaving = true; clearInterval(G.quickTimer); clearTimeout(G.autoT); G.reconnecting = false; hide('away');
   try { if (G.role === 'host' && G.net) for (const c of Object.values(G.net.conns)) c.send({ t: 'hostbye' }); } catch (e) {}
   try { if (G.role === 'guest' && G.net && G.net.conn && G.net.chan && G.net.chan.ready()) G.net.conn.send({ t: 'bye' }); } catch (e) {}
-  const ch = G.net && G.net.chan, vp = G.net && G.net.vpeer;
+  const ch = G.net && G.net.chan; vxStop();
   setTimeout(() => { try { ch && ch.close(); } catch (e) {} }, 250);
-  try { vp && vp.destroy(); } catch (e) {}
   if (mic.stream) { mic.stream.getTracks().forEach((x) => x.stop()); mic.stream = null; }
-  Object.values(mic.audio).forEach((a) => a.remove()); mic.audio = {}; mic.calls = {}; mic.called.clear();
+  Object.values(mic.audio).forEach((a) => a.remove()); mic.audio = {};
   G = { role: 'solo', seat: 0, st: null, net: null, peers: {} };
   closeModal('over'); show('home');
 }
@@ -1229,7 +1323,7 @@ async function cloudInit() { if (!SB.url) return; readHashSession(); await ensur
 
 // ---------- init
 function init() {
-  document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tile-hi)"/><stop offset=".55" style="stop-color:var(--tile)"/><stop offset="1" style="stop-color:var(--tile-lo)"/></linearGradient><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pip-hi)"/><stop offset="1" style="stop-color:var(--pip)"/></radialGradient></defs></svg>');
+  document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tile-hi)"/><stop offset=".55" style="stop-color:var(--tile)"/><stop offset="1" style="stop-color:var(--tile-lo)"/></linearGradient><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pip-hi)"/><stop offset="1" style="stop-color:var(--pip)"/></radialGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="ts" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs></svg>');
   document.documentElement.dataset.d3 = D3 ? '1' : '0';
   const hero = $('#hero'); if (hero) { const T3 = [[-26, 34, 6, 6, 0], [-8, 6, 5, 3, 1], [22, 42, 4, 2, 2]]; hero.innerHTML = `<svg viewBox="0 0 330 200" width="100%" style="max-width:340px;overflow:visible"><defs><radialGradient id="hg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#7c5cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs><ellipse cx="165" cy="105" rx="160" ry="95" fill="url(#hg)"/>` + [[40, 50, -18, 6, 6, 0], [110, 28, 8, 5, 3, 1], [190, 60, 24, 4, 2, 2], [236, 20, -10, 1, 0, 3]].map(([x, y, r, a, b, k]) => `<g class="float" style="animation-delay:${k * .4}s" transform="translate(${x} ${y}) rotate(${r} 40 40) scale(1.7)">${tileSVG(30, 60, a, b)}</g>`).join('') + '</svg>'; }
   const bf = $('#b-friend'); if (bf) bf.onclick = () => { const f = $('#friendbox'); f.style.display = f.style.display === 'flex' ? 'none' : 'flex'; };
