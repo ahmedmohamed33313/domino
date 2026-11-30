@@ -97,6 +97,8 @@ label{font-size:.85rem;opacity:.85;display:block;margin-bottom:3px}
 <div class="modal" id="themes"><div class="box"><h2 data-i="theme"></h2><div class="themes"></div><button id="themes-close" data-i="close"></button></div></div>
 <script>/* Fill these later. Empty = placeholders are shown instead. */
 window.DOMINO_CONFIG = {
+  SUPABASE_URL: "https://bpcwfgzpaebnjbjozelf.supabase.co",
+  SUPABASE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwY3dmZ3pwYWVibmpiam96ZWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTczNTIsImV4cCI6MjExMTYzMzM1Mn0.kQry2A5NsZsNmBO6nZDLdMmiX4Sh30eykBd3XCvE4rw",   // public anon key (safe in browser, RLS protects data)
   GOOGLE_CLIENT_ID: "",      // Google Cloud OAuth Web client ID (for "Sign in with Google")
   ADSENSE_CLIENT: "",        // e.g. "ca-pub-XXXXXXXXXXXXXXXX"
   ADSENSE_SLOT_BANNER: "",   // ad unit id for the bottom banner
@@ -599,7 +601,7 @@ function playSel(end) { const tile = sel; sel = null; if (tile) act({ k: 'play',
 function getStats() { try { return JSON.parse(LS('dm_stats') || '{}'); } catch (e) { return {}; } }
 function recordStats(st) {
   const key = st.round + '|' + st.scores.join(',') + '|' + st.matchWinner; if (window.__sd === key) return; window.__sd = key;
-  const s = getStats(); s.played = (s.played || 0) + 1; const won = E.sideOf(st, G.seat) === st.matchWinner;
+  const s = getStats(); s.played = (s.played || 0) + 1; const won = E.sideOf(st, G.seat) === st.matchWinner; if (G.net) reportOnline(won);
   if (won) { s.wins = (s.wins || 0) + 1; s.streak = (s.streak || 0) + 1; s.best = Math.max(s.best || 0, s.streak); } else s.streak = 0;
   s.pts = (s.pts || 0) + st.scores[E.sideOf(st, G.seat)]; LS('dm_stats', JSON.stringify(s)); renderStats();
 }
@@ -841,18 +843,85 @@ function leave() {
   closeModal('over'); show('home');
 }
 
-// ---------- google sign in (needs client id)
+// ---------- online account (Supabase: email / guest / Google), leaderboard, friends
+Object.assign(T.ar,{email:'الإيميل',pass:'الباسورد (6+ حروف)',login:'دخول',signup:'حساب جديد',guest:'العب كضيف',lb:'المتصدرين',friends:'الأصدقاء',mycode:'كودك',addf:'ضيف صديق بالكود',add:'ضيف',rating:'النقاط',nof:'لسه مفيش أصدقاء',nolb:'لسه مفيش لاعبين',err:'حصلت مشكلة، جرّب تاني',notfound:'الكود مش موجود',confirm:'ابعت لينك التأكيد للإيميل ثم ادخل',loading:'...'});
+Object.assign(T.en,{email:'Email',pass:'Password (6+ chars)',login:'Sign in',signup:'Create account',guest:'Play as guest',lb:'Leaderboard',friends:'Friends',mycode:'Your code',addf:'Add a friend by code',add:'Add',rating:'Rating',nof:'No friends yet',nolb:'No players yet',err:'Something went wrong, try again',notfound:'Code not found',confirm:'Confirm via the email link, then sign in',loading:'...'});
+const SB = { url: CFG.SUPABASE_URL, key: CFG.SUPABASE_KEY };
+let sess = null, prof = null;
+try { sess = JSON.parse(LS('dm_sb') || 'null'); } catch (e) {}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function saveSess(s) { sess = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, uid: (s.user && s.user.id) || (sess && sess.uid), anon: s.user ? !!s.user.is_anonymous : (sess && sess.anon), email: s.user && s.user.email } : null; LS('dm_sb', JSON.stringify(sess)); }
+async function sb(path, o = {}, retry = true) {
+  const h = { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + ((sess && sess.access_token) || SB.key), ...(o.headers || {}) };
+  const r = await fetch(SB.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined });
+  if (r.status === 401 && retry && sess && sess.refresh_token) {
+    const rr = await fetch(SB.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
+    if (rr.ok) { saveSess(await rr.json()); return sb(path, o, false); } else { saveSess(null); }
+  }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description || j.error)) || r.status);
+  return j;
+}
+function readHashSession() {
+  if (!location.hash.includes('access_token')) return;
+  const p = new URLSearchParams(location.hash.slice(1)); const at = p.get('access_token'); if (!at) return;
+  try { const pl = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); saveSess({ access_token: at, refresh_token: p.get('refresh_token'), user: { id: pl.sub, email: pl.email, is_anonymous: !!pl.is_anonymous } }); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+}
+async function ensureProfile() {
+  if (!sess) { prof = null; return; }
+  try {
+    let r = await sb('/rest/v1/profiles?id=eq.' + sess.uid + '&select=*');
+    if (!r.length) {
+      const nm = (LS('dm_name') || (sess.email ? sess.email.split('@')[0] : (lang === 'ar' ? 'لاعب' : 'Player'))).slice(0, 16);
+      r = await sb('/rest/v1/profiles', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { id: sess.uid, name: nm } });
+    }
+    prof = r[0]; user = { name: prof.name }; LS('dm_user', JSON.stringify(user));
+  } catch (e) { prof = null; }
+}
+async function authCall(kind, email, pw) {
+  let j;
+  if (kind === 'guest') j = await sb('/auth/v1/signup', { method: 'POST', body: {} });
+  else if (kind === 'signup') j = await sb('/auth/v1/signup', { method: 'POST', body: { email, password: pw } });
+  else j = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: pw } });
+  if (!j.access_token) { alert(t('confirm')); return; }
+  saveSess(j); await ensureProfile(); renderUser();
+}
+function googleSignIn() { location.href = SB.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname); }
+function signOut() { sess = null; prof = null; user = null; LS('dm_sb', 'null'); LS('dm_user', 'null'); renderUser(); }
 function renderUser() {
-  $('#userbox').innerHTML = user ? `${t('signedas')} <b>${user.name}</b> <button class="sec" id="so">${t('signout')}</button>` : `<button class="sec" id="gsi">${t('signin')}</button>`;
-  if (user) $('#so').onclick = () => { user = null; LS('dm_user', 'null'); renderUser(); };
-  else $('#gsi').onclick = googleSignIn;
+  const box = $('#userbox'); if (!box) return;
+  if (!SB.url) { box.innerHTML = ''; return; }
+  if (sess && prof) {
+    box.innerHTML = `${t('signedas')} <b>${esc(prof.name)}</b>${sess.anon ? ' (' + t('guest') + ')' : ''} · ${t('rating')} <b>${prof.rating}</b> · ${t('mycode')}: <b dir="ltr">${prof.code}</b><div class="row" style="margin-top:6px"><button class="sec" id="u-lb">🏆 ${t('lb')}</button><button class="sec" id="u-fr">👥 ${t('friends')}</button><button class="sec" id="so">${t('signout')}</button></div>`;
+    $('#u-lb').onclick = showLB; $('#u-fr').onclick = showFriends; $('#so').onclick = signOut;
+  } else {
+    box.innerHTML = `<div class="row"><input id="a-em" type="email" placeholder="${t('email')}" style="direction:ltr"><input id="a-pw" type="password" placeholder="${t('pass')}" style="direction:ltr"></div><div class="row"><button id="a-in">${t('login')}</button><button class="sec" id="a-up">${t('signup')}</button></div><div class="row"><button class="sec" id="gsi">G ${t('signin')}</button><button class="sec" id="a-g">${t('guest')}</button><button class="sec" id="a-lb">🏆</button></div>`;
+    const run = (k) => async () => { try { await authCall(k, $('#a-em').value.trim(), $('#a-pw').value); } catch (e) { alert(t('err') + ': ' + e.message); } };
+    $('#a-in').onclick = run('login'); $('#a-up').onclick = run('signup'); $('#a-g').onclick = run('guest'); $('#gsi').onclick = googleSignIn; $('#a-lb').onclick = showLB;
+  }
 }
-function googleSignIn() {
-  if (!CFG.GOOGLE_CLIENT_ID) { alert(t('gnotready')); return; }
-  const go = () => { google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: (r) => { try { const p = JSON.parse(decodeURIComponent(escape(atob(r.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); user = { name: p.name || p.email, picture: p.picture, sub: p.sub }; LS('dm_user', JSON.stringify(user)); $('#f-name').value = user.name.slice(0, 16); renderUser(); } catch (e) {} } }); google.accounts.id.prompt(); };
-  if (window.google && google.accounts) return go();
-  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = go; document.head.appendChild(s);
+function cloudModal(html) { let m = $('#cloud'); if (!m) { m = document.createElement('div'); m.className = 'modal'; m.id = 'cloud'; m.innerHTML = '<div class="box"></div>'; document.body.appendChild(m); } m.querySelector('.box').innerHTML = html + `<button id="cl-close">${t('close')}</button>`; m.classList.add('on'); $('#cl-close').onclick = () => closeModal('cloud'); return m; }
+async function showLB() {
+  cloudModal(`<h2>🏆 ${t('lb')}</h2><p>${t('loading')}</p>`);
+  try {
+    const r = await sb('/rest/v1/profiles?select=name,rating,wins,played&played=gt.0&order=rating.desc&limit=20');
+    cloudModal(`<h2>🏆 ${t('lb')}</h2>` + (r.length ? `<ol style="text-align:start;padding-inline-start:24px">${r.map((p) => `<li>${esc(p.name)} · <b>${p.rating}</b> <small>(${p.wins}/${p.played})</small></li>`).join('')}</ol>` : `<p>${t('nolb')}</p>`));
+  } catch (e) { cloudModal(`<p>${t('err')}</p>`); }
 }
+async function showFriends() {
+  cloudModal(`<h2>👥 ${t('friends')}</h2><p>${t('loading')}</p>`);
+  try {
+    const f = await sb('/rest/v1/friends?select=friend_id&user_id=eq.' + sess.uid); let list = [];
+    if (f.length) list = await sb('/rest/v1/profiles?select=name,rating,code&id=in.(' + f.map((x) => x.friend_id).join(',') + ')&order=rating.desc');
+    cloudModal(`<h2>👥 ${t('friends')}</h2>` + (list.length ? `<ul style="text-align:start">${list.map((p) => `<li>${esc(p.name)} · <b>${p.rating}</b> <small dir="ltr">${p.code}</small></li>`).join('')}</ul>` : `<p>${t('nof')}</p>`) + `<label>${t('addf')}</label><div class="row"><input id="fr-code" maxlength="6" style="direction:ltr;text-transform:uppercase"><button id="fr-add">${t('add')}</button></div><p><small>${t('mycode')}: <b dir="ltr">${prof.code}</b></small></p>`);
+    $('#fr-add').onclick = async () => {
+      try { const c = $('#fr-code').value.trim().toUpperCase(); const r = await sb('/rest/v1/profiles?select=id&code=eq.' + encodeURIComponent(c)); if (!r.length) { alert(t('notfound')); return; } if (r[0].id !== sess.uid) await sb('/rest/v1/friends', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: { user_id: sess.uid, friend_id: r[0].id } }); showFriends(); } catch (e) { alert(t('err')); }
+    };
+  } catch (e) { cloudModal(`<p>${t('err')}</p>`); }
+}
+async function reportOnline(won) { if (!sess || !SB.url) return; try { await sb('/rest/v1/rpc/report_result', { method: 'POST', body: { won } }); await ensureProfile(); renderUser(); } catch (e) {} }
+async function cloudInit() { if (!SB.url) return; readHashSession(); await ensureProfile(); renderUser(); }
 
 // ---------- init
 function init() {
@@ -862,7 +931,7 @@ function init() {
   document.querySelectorAll('.b-3d').forEach((b) => (b.onclick = () => { D3 = !D3; LS('dm_3d', D3 ? '1' : '0'); upd3(); if (G.st) render(); }));
   upd3();
   $('#f-name').value = LS('dm_name') || (user && user.name) || '';
-  applyLang(); fillTargets(); renderUser(); setupAds(); renderStats();
+  applyLang(); fillTargets(); renderUser(); setupAds(); renderStats(); cloudInit();
   const qp = new URLSearchParams(location.search).get('room'); if (qp) { $('#f-code').value = qp.toUpperCase().slice(0, 12); }
   const ths = { felt: ['🟩', 'Felt / أخضر'], cafe: ['🟫', 'Cafe / قهوة'], royal: ['🟥', 'Royal / ملكي'], night: ['🟦', 'Night / ليلي'], neon: ['🟪', 'Neon / نيون'], sand: ['⬜', 'Sand / رمل'] };
   document.querySelectorAll('.themes').forEach((box) => { box.innerHTML = Object.entries(ths).map(([k, v]) => `<button class="sec" data-th="${k}">${v[0]} ${v[1]}</button>`).join(''); box.querySelectorAll('button').forEach((b) => (b.onclick = () => { theme = b.dataset.th; document.documentElement.dataset.theme = theme; LS('dm_theme', theme); })); });
