@@ -259,6 +259,8 @@ body:has(#game.on) #ad,body:has(#lobby.on) #ad{display:none}
 #game .table{min-height:0}.board{min-height:0!important}
 @media(max-height:560px){.eb{padding:.1em 0;font-size:1.1rem}#game{padding:4px;gap:3px}.gtop .ib{width:32px;height:32px}#game .score{font-size:.6rem}.opp .av{transform:scale(.8)}.hand .tl svg{width:28px;height:56px}.table{border-width:5px}}
 @media(max-height:560px){.opp .bk,.opp .pn,#msg,.hand+*{display:none}#me .pn{display:none}.pf .av{width:30px;height:30px}}
+
+.voice-diagnostics{position:fixed;bottom:6px;left:10px;right:10px;z-index:150;pointer-events:none;font:10px/1.4 monospace;text-align:center;direction:ltr;background:#101324df;color:#b7e7ce;border-radius:7px;padding:4px 6px;max-height:42px;overflow:hidden}
 </style></head><body>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
@@ -316,7 +318,12 @@ window.DOMINO_CONFIG = {
   ADSENSE_SLOT_ROUND: ""     // ad unit id for the between-rounds box
 };
 
-window.DOMINO_CONFIG = Object.assign(window.DOMINO_CONFIG || {}, {"TURN_URL": "turn:global.relay.metered.ca:80,turn:global.relay.metered.ca:80?transport=tcp,turn:global.relay.metered.ca:443,turns:global.relay.metered.ca:443?transport=tcp", "TURN_USER": "ca35ff346f0e32df4a71688d", "TURN_CRED": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"});
+// TURN relay (voice over strict NAT). App fetches fresh iceServers at runtime from TURN_API;
+// the static entries below are only a fallback if the fetch fails.
+window.DOMINO_CONFIG.TURN_API = "https://dominoturn27255.metered.live/api/v1/turn/credentials?apiKey=e32d685f52e3eb4d15ff397aa8b88f6c0c6d";
+window.DOMINO_CONFIG.TURN_URL = "turn:global.relay.metered.ca:80,turn:global.relay.metered.ca:80?transport=tcp,turn:global.relay.metered.ca:443,turns:global.relay.metered.ca:443?transport=tcp";
+window.DOMINO_CONFIG.TURN_USER = "ca35ff346f0e32df4a71688d";
+window.DOMINO_CONFIG.TURN_CRED = "GWUbHf+GAhWp1DWh";
 </script><script>/* Domino engine: pure game logic, JSON-serialisable state. */
 (function (root) {
   const E = {};
@@ -939,7 +946,8 @@ function startSolo() {
 const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, called: new Set() };
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
-const VX = { pcs: {}, timer: null };
+const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
+// Voice repair v3.3: verified Metered relay and live ICE diagnostics.
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -951,9 +959,10 @@ function vxPc(rid, iid, callee) {
   let e = VX.pcs[rid];
   if (e && iid && e.iid !== iid) { vxClose(rid); e = null; }
   if (e) return e;
-  const pc = new RTCPeerConnection({ iceServers: ICE, iceCandidatePoolSize: 2 });
+  const pc = new RTCPeerConnection({ iceServers: vxServers(), iceCandidatePoolSize: 2 });
+  const iceAt = ICE_AT;
   const tr = callee ? null : pc.addTransceiver('audio', { direction: 'sendrecv' });
-  e = VX.pcs[rid] = { pc, tr, rid, iid: iid || Math.random().toString(36).slice(2), t0: Date.now(), bad: 0, pend: [], ok: false };
+  e = VX.pcs[rid] = { pc, tr, rid, iid: iid || Math.random().toString(36).slice(2), t0: Date.now(), bad: 0, pend: [], ok: false, iceAt };
   pc.onicecandidate = (ev) => { if (ev.candidate) vxSend(rid, { k: 'ice', i: e.iid, c: ev.candidate }); };
   pc.ontrack = (ev) => vxAudio(rid, ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]));
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { e.bad = 0; if (!e.ok) { e.ok = true; if (VX.had) toast(lang === 'ar' ? '🔊 الصوت رجع' : '🔊 Voice reconnected'); VX.had = true; } } };
@@ -992,27 +1001,53 @@ function vxTick() {
     if (!(me < rid)) { if (e) { const s2 = e.pc.connectionState; if (s2 === 'failed' || s2 === 'closed' || (s2 === 'disconnected' && ++e.bad > 2)) { vxClose(rid); vxSend(rid, { k: 're' }); } } continue; }
     if (!e) { vxOffer(rid); continue; }
     const st = e.pc.connectionState, age = Date.now() - e.t0;
+    if (!e.ok && ICE_AT > (e.iceAt || 0) && st !== 'connected') { vxClose(rid); vxOffer(rid); continue; }
     if (st === 'failed' || st === 'closed' || (st === 'disconnected' && ++e.bad > 2) || ((st === 'new' || st === 'connecting') && age > 14000)) { if (VX.had || age > 14000) toast(lang === 'ar' ? '🔄 بنعيد توصيل الصوت...' : '🔄 Reconnecting voice...'); vxClose(rid); vxOffer(rid); }
   }
 }
 function vxStop() { clearInterval(VX.timer); VX.timer = null; for (const r of Object.keys(VX.pcs)) vxClose(r); VX.had = false; }
 async function toggleMic() {
   if (G.role === 'solo') return;
+  VX.error = '';
   if (mic.stream) { mic.stream.getTracks().forEach((x) => { x.onended = null; x.stop(); }); mic.stream = null; for (const e of Object.values(VX.pcs)) if (e.tr) e.tr.sender.replaceTrack(null).catch(() => {}); toast(lang === 'ar' ? '🎙️ المايك اتقفل' : '🎙️ Mic off'); }
   else {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast(lang === 'ar' ? 'المتصفح ده مش بيدعم المايك' : 'This browser has no mic support'); return; }
     try {
       mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      VX.permission = 'granted';
       const tk = mic.stream.getAudioTracks()[0]; watchAudio('me', mic.stream);
       for (const e of Object.values(VX.pcs)) if (e.tr) e.tr.sender.replaceTrack(tk).catch(() => {});
       tk.onended = () => { if (mic.stream) { mic.stream = null; toast(lang === 'ar' ? 'المايك اتفصل' : 'Mic disconnected'); syncMicState(); } };
       toast(lang === 'ar' ? '🎙️ المايك شغال' : '🎙️ Mic on');
     } catch (e) {
-      const n = e && e.name; toast(n === 'NotFoundError' ? (lang === 'ar' ? 'مفيش ميكروفون في الجهاز' : 'No microphone found') : (lang === 'ar' ? 'المايك مقفول: اسمح للمتصفح بالميكروفون من إعدادات الموقع وجرّب تاني' : 'Mic blocked: allow microphone access in site settings and try again'));
+      const n = e && e.name; VX.error = n || 'error'; VX.permission = n === 'NotAllowedError' ? 'denied' : VX.permission; toast(n === 'NotFoundError' ? (lang === 'ar' ? 'مفيش ميكروفون في الجهاز' : 'No microphone found') : (lang === 'ar' ? 'المايك مقفول: اسمح للمتصفح بالميكروفون من إعدادات الموقع وجرّب تاني' : 'Mic blocked: allow microphone access in site settings and try again'));
     }
   }
   syncMicState();
 }
+async function vxDiagnostics() {
+  if (!G || !G.vid || G.role === 'solo') { document.querySelectorAll('.voice-diagnostics').forEach(e => e.remove()); return; }
+  try { if (navigator.permissions) VX.permission = (await navigator.permissions.query({name:'microphone'})).state; } catch(e) {}
+  const parts = [];
+  for (const e of Object.values(VX.pcs)) {
+    let route = '', bytes = '';
+    try {
+      const stats = await e.pc.getStats(); let pair;
+      stats.forEach(x => { if (x.type === 'transport' && x.selectedCandidatePairId) pair = stats.get(x.selectedCandidatePairId); });
+      if (!pair) stats.forEach(x => { if (x.type === 'candidate-pair' && x.state === 'succeeded' && x.nominated) pair = x; });
+      if (pair) { const l=stats.get(pair.localCandidateId), r=stats.get(pair.remoteCandidateId); route = [l,r].some(x=>x && x.candidateType==='relay') ? 'relay' : 'direct'; }
+      let rx=0,tx=0; stats.forEach(x=>{ if(x.type==='inbound-rtp' && x.kind==='audio') rx+=x.bytesReceived||0; if(x.type==='outbound-rtp' && x.kind==='audio') tx+=x.bytesSent||0; });
+      bytes = ' TX:'+Math.round(tx/1024)+'k RX:'+Math.round(rx/1024)+'k';
+    } catch(x) {}
+    parts.push(e.pc.iceConnectionState + (route ? '/'+route : '') + bytes);
+  }
+  const text = (lang==='ar' ? 'المايك: ' : 'Mic: ') + (mic.stream ? 'ON' : 'OFF') + ' ['+VX.permission+'] | ICE: '+(parts.join(' | ') || (lang==='ar'?'مستني لاعب':'waiting for player')) + (VX.error ? ' | '+VX.error : '');
+  for (const id of ['lobby','game']) {
+    const root=document.getElementById(id); if(!root || !root.classList.contains('on')) continue;
+    let el=root.querySelector('.voice-diagnostics'); if(!el) { el=document.createElement('div'); el.className='voice-diagnostics'; root.appendChild(el); } el.textContent=text;
+  }
+}
+setInterval(vxDiagnostics, 1500);
 function syncMicState() {
   const on = !!mic.stream;
   if (G.role === 'host') { G.st.players[G.seat].mic = on; if (G.lobby) lobbyBroadcast(); else hostSend(); } else if (G.net && G.net.conn) G.net.conn.send({ t: 'mic', on });
@@ -1023,11 +1058,19 @@ function toggleMute() { mic.muted = !mic.muted; Object.entries(mic.audio).forEac
 function togglePlayerMute(seat) { const id = G.peers && G.peers[seat]; if (!id) return; if (mic.pm.has(id)) mic.pm.delete(id); else mic.pm.add(id); if (mic.audio[id]) mic.audio[id].muted = mic.muted || mic.pm.has(id); render(); }
 
 // ---------- transport: Supabase Realtime broadcast (server relayed, works behind any NAT)
-const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
-  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }];
-try { if (CFG && CFG.TURN_URL) ICE.push({ urls: CFG.TURN_URL.split(','), username: CFG.TURN_USER, credential: CFG.TURN_CRED }); } catch (e) {}
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+let ICE_TURN = [], ICE_AT = 0;
+function iceApply(arr) { const l = (arr || []).filter((s) => s && s.urls); if (l.length) { ICE_TURN = l; ICE_AT = Date.now(); } }
+async function iceFetch() {
+  try { if (CFG && CFG.TURN_URL && !ICE_TURN.length) iceApply([{ urls: CFG.TURN_URL.split(','), username: CFG.TURN_USER, credential: CFG.TURN_CRED }]); } catch (e) {}
+  if (!CFG || !CFG.TURN_API) return;
+  try {
+    const r = await fetch(CFG.TURN_API); if (!r.ok) return;
+    const arr = await r.json(); iceApply(arr);
+  } catch (e) {}
+}
+iceFetch();
+function vxServers() { return ICE.concat(ICE_TURN); }
 window.__dbg = { VX, mic, geometry, tileSVG, get G() { return G; } };
 function openChan(code, host, onmsg, onstat) {
   const topic = 'realtime:dm-' + code, id = 'c' + Math.random().toString(36).slice(2, 10);
