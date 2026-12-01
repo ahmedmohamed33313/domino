@@ -431,19 +431,70 @@ body:has(#game.on) #install{display:none!important}
  #game .opp.left .bk,#game .opp.right .bk{max-width:64px;flex-wrap:wrap;justify-content:center}
  #game .opp.left .bk i,#game .opp.right .bk i{width:28px;height:15px}
 }
+
+/* ===== v5.0: premium visual layer ===== */
+:root{--r-sm:10px;--r-md:14px;--r-lg:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+#bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0b0804;pointer-events:none}
+#bgfx .bgi{position:absolute;inset:-6%;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;will-change:transform,opacity;animation:kb 46s ease-in-out infinite alternate}
+#bgfx .bm{background-image:url(bg-menu.jpg);opacity:1}
+#bgfx .bgm{background-image:url(bg-game.jpg);animation-duration:58s;animation-direction:alternate-reverse}
+body:has(#game.on) #bgfx .bm{opacity:0}
+body:has(#game.on) #bgfx .bgm{opacity:1}
+@keyframes kb{0%{transform:scale(1.02) translate3d(-1.2%,.6%,0)}100%{transform:scale(1.12) translate3d(1.4%,-1.2%,0)}}
+#bgfx .bgveil{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(8,5,2,.15),rgba(8,5,2,.55))}
+html[data-mode=light] #bgfx .bgveil{background:linear-gradient(180deg,rgba(244,236,219,.80),rgba(226,213,185,.88))}
+#bgc{position:absolute;inset:0;width:100%;height:100%}
+body{background:var(--bg2)}
+@media (prefers-reduced-motion:reduce){#bgfx .bgi{animation:none}}
+/* cards: solid warm panels with gold hairline */
+.card{background:linear-gradient(180deg,rgba(40,29,16,.82),rgba(24,17,9,.86));border:1px solid var(--gold-b);border-radius:var(--r-lg);backdrop-filter:blur(6px);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,190,.08)}
+html[data-mode=light] .card{background:rgba(255,252,244,.9)}
+/* primary buttons */
+button:not(.sec):not(.ib):not(.mode):not(.eb):not(.bk):not(.bx):not(.tl):not(#drawpile){background:linear-gradient(180deg,#f3cf74,#c9962e);color:#2a1e05;border:1px solid rgba(255,236,170,.55);border-radius:var(--r-md);font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s var(--ease),filter .15s}
+button:not(.sec):not(.ib):not(.mode):not(.eb):not(.bk):not(.bx):not(.tl):not(#drawpile):hover{filter:brightness(1.07)}
+button:not(.sec):not(.ib):not(.mode):not(.eb):not(.bk):not(.bx):not(.tl):not(#drawpile):active{transform:translateY(1px) scale(.985)}
+/* mode tiles on home */
+button.mode{background:linear-gradient(180deg,rgba(52,38,20,.78),rgba(30,21,11,.84));border:1px solid var(--gold-b);border-radius:var(--r-lg);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,236,190,.09);transition:transform .2s var(--ease),border-color .2s}
+button.mode:hover{border-color:rgba(238,194,90,.6);transform:translateY(-2px)}
+button.mode.m1{background:linear-gradient(180deg,#f0c866,#bb872a);color:#2a1e05}
+button.mode.m1 small{color:rgba(42,30,5,.75)}
+button.mode .mi .mic2{width:30px;height:30px;color:var(--accent)}
+button.mode.m1 .mi .mic2{color:#2a1e05}
+/* title */
+h1{font-size:2.3rem;letter-spacing:0;background:linear-gradient(180deg,#fff0bf,#e2b04a 60%,#b9801f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 10px rgba(0,0,0,.55))}
+/* table: my turn glow */
+.table.myturn{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent),0 0 34px color-mix(in srgb,var(--accent) 35%,transparent),0 18px 40px rgba(0,0,0,.55);animation:myt 1.8s ease-in-out infinite}
+@keyframes myt{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 90%,transparent),0 0 46px color-mix(in srgb,var(--accent) 55%,transparent),0 18px 40px rgba(0,0,0,.55)}}
+/* modals */
+.modal .box{background:linear-gradient(180deg,rgba(46,33,18,.97),rgba(26,18,9,.98));border:1px solid var(--gold-b);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,236,190,.1)}
+.modal h2{background:linear-gradient(90deg,#fff0bf,#e2b04a,#fff0bf);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 3.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.trophy{display:flex;justify-content:center}.trophy svg{width:72px;height:72px;filter:drop-shadow(0 6px 14px rgba(232,185,74,.55));animation:tro 2.4s ease-in-out infinite}
+@keyframes tro{50%{transform:translateY(-4px) scale(1.04)}}
+.topbar{position:relative}
+html{background:#0b0804}
+body{background:transparent!important}
+#bgfx .bgveil{background:radial-gradient(ellipse at 50% 35%,rgba(8,5,2,.38),rgba(8,5,2,.74))}
+body:has(#game.on) #bgfx .bgveil{background:radial-gradient(ellipse at 50% 45%,rgba(8,5,2,.1),rgba(8,5,2,.6))}
+html[data-mode=dark] input,html[data-mode=dark] select,input,select{background:rgba(12,8,3,.62)}
+html[data-mode=light] input,html[data-mode=light] select{background:rgba(255,255,255,.8)}
+.modal .box{max-height:92dvh;overflow:auto}
+@media (orientation:landscape){.trophy svg{width:44px;height:44px}.modal .box{padding:12px 18px;gap:6px}.modal h2{font-size:1.15rem;margin:0}}
+@media (orientation:landscape){#over .box p,#over .box div{margin-top:2px;margin-bottom:2px}#over .box{gap:3px}}
 </style></head><body>
+<div id="bgfx" aria-hidden="true"><div class="bgi bm"></div><div class="bgi bgm"></div><div class="bgveil"></div><canvas id="bgc"></canvas></div>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
   <div id="userbox" class="wide"></div>
   <div id="gift" class="wide"></div>
   <div id="hero" class="hero"></div>
   <div class="modes wide">
-    <button id="b-quick" class="mode m1"><i class="mi">🌍</i><span><b data-i="quick2"></b><small data-i="quick2s"></small></span></button>
-    <button id="b-friend" class="mode"><i class="mi">👥</i><span><b data-i="friend2"></b><small data-i="friend2s"></small></span></button>
+    <button id="b-quick" class="mode m1"><i class="mi"><svg class="mic2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></i><span><b data-i="quick2"></b><small data-i="quick2s"></small></span></button>
+    <button id="b-friend" class="mode"><i class="mi"><svg class="mic2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.6 3-5.6 6-5.6s5.6 2 6 5.6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.6.1 4.2 1.7 4.5 4.4"/></svg></i><span><b data-i="friend2"></b><small data-i="friend2s"></small></span></button>
     <div id="friendbox">
       <div class="row"><input id="f-code" placeholder="ABCDE" maxlength="5" style="direction:ltr;text-transform:uppercase;flex:2;text-align:center;letter-spacing:.3em"><button id="b-join" data-i="join"></button></div>
     </div>
-    <button id="b-solo" class="mode"><i class="mi">🤖</i><span><b data-i="solo2"></b><small data-i="solo2s"></small></span></button>
+    <button id="b-solo" class="mode"><i class="mi"><svg class="mic2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.3" cy="13" r="1.1"/><circle cx="14.7" cy="13" r="1.1"/><path d="M9.5 16.2h5"/></svg></i><span><b data-i="solo2"></b><small data-i="solo2s"></small></span></button>
     <div class="row2"><button class="mode sm" id="b-lb"><i>🏆</i><b data-i="lbb"></b></button><button class="mode sm" id="b-fr"><i>💬</i><b data-i="frb"></b></button><button class="mode sm" id="b-set"><i>⚙️</i><b data-i="setb"></b></button></div>
     <details class="set"><summary data-i="settings"></summary>
       <div class="row"><div><label data-i="mode"></label><select id="f-mode"><option value="egy" data-i="egy">دومينو مصري</option><option value="fives" data-i="fives">All Fives</option></select></div>
@@ -1043,6 +1094,7 @@ function render() {
     b.onclick = () => clickTile(tile, moves); b.style.setProperty('--i', ti); if (grew && ti === mine.length - 1) b.classList.add('pop');
     hand.appendChild(b);
   });
+  { const tb = document.querySelector('#game .table'); if (tb) tb.classList.toggle('myturn', st.phase === 'play' && st.turn === me); }
   // message
   const last = st.log[st.log.length - 1];
   let msg = '';
@@ -1101,7 +1153,7 @@ function renderOver() {
   if (st.phase === 'play' || !st.roundResult) { m.classList.remove('on'); return; }
   const r = st.roundResult; try { onResult(st, r); } catch (e) {}
   let h = '';
-  if (st.phase === 'matchOver') h += `<h2>🏆 ${t('matchover')}</h2><p>${st.teams ? t('team') + ' ' + (st.matchWinner + 1) : nm(st.matchWinner)} ${t('won')}</p>`;
+  if (st.phase === 'matchOver') h += `<div class="trophy"><svg viewBox="0 0 64 64" fill="none"><path d="M20 10h24v14a12 12 0 0 1-24 0z" fill="url(#tg)"/><path d="M20 14h-8c0 9 4 13 9 14M44 14h8c0 9-4 13-9 14" stroke="#e8b94a" stroke-width="3" stroke-linecap="round"/><rect x="28" y="34" width="8" height="10" fill="#d9a637"/><rect x="20" y="44" width="24" height="7" rx="2" fill="url(#tg)"/><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe28a"/><stop offset="1" stop-color="#c58a1c"/></linearGradient></defs></svg></div><h2>${t('matchover')}</h2><p>${st.teams ? t('team') + ' ' + (st.matchWinner + 1) : nm(st.matchWinner)} ${t('won')}</p>`;
   else h += `<h2>${t('roundover')}</h2>`;
   if (r.type === 'out') h += `<p>${nm(r.winner)} ${t('out')} · +${r.points} ${t('pts')}${r.play ? ' (+' + r.play + ')' : ''}</p>`;
   else if (r.type === 'block') h += `<p>${t('blocked')}: ${r.winner == null ? t('tie') : nm(r.winner) + ' +' + r.points + ' ' + t('pts')}</p>`;
@@ -1153,7 +1205,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// v4.3: manual draw pile (visible pile + tap to draw, no auto-draw for humans), SVG icon bar. Previously v4.0: diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
+// v5.0: manual draw pile (visible pile + tap to draw, no auto-draw for humans), SVG icon bar. Previously v4.0: diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -1995,4 +2047,32 @@ function uiInit() {
 init();
 })();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script><script>(function(){
+ var cv=document.getElementById('bgc'); if(!cv) return; var x=cv.getContext('2d'); var W=0,H=0,dpr=1,P=[],last=0,run=true;
+ var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function size(){dpr=Math.min(window.devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  var n=Math.round(Math.min(46,Math.max(18,W*H/26000)));P=[];for(var i=0;i<n;i++)P.push(mk(true));}
+ function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:H+10,r:.6+Math.random()*2.2,v:6+Math.random()*16,dx:(Math.random()-.5)*8,ph:Math.random()*6.3,a:.15+Math.random()*.5};}
+ // floating tile silhouettes
+ var T=[];function mkT(){return{x:Math.random()*W,y:Math.random()*H,s:.5+Math.random()*.9,a:Math.random()*6.3,va:(Math.random()-.5)*.1,vy:-(3+Math.random()*7),al:.05+Math.random()*.09}}
+ function tile(o){x.save();x.translate(o.x,o.y);x.rotate(o.a);x.scale(o.s,o.s);x.globalAlpha=o.al;x.fillStyle='#f3e4bf';x.beginPath();x.roundRect(-14,-28,28,56,5);x.fill();x.fillStyle='#000';x.globalAlpha=o.al*.9;x.fillRect(-10,-.8,20,1.6);x.restore();}
+ function frame(t){
+  if(!run){return}
+  requestAnimationFrame(frame);
+  if(t-last<33)return; var dt=Math.min(.1,(t-last)/1000||.033);last=t;
+  x.clearRect(0,0,W,H);
+  var ing=document.querySelector('#game.on');
+  // light sweep
+  var sw=(t/9000)%1.6-.3;var g=x.createLinearGradient(W*(sw-.2),0,W*(sw+.2),H);g.addColorStop(0,'rgba(255,214,140,0)');g.addColorStop(.5,'rgba(255,214,140,'+(ing?.035:.06)+')');g.addColorStop(1,'rgba(255,214,140,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(!ing){for(var i=0;i<T.length;i++){var o=T[i];o.y+=o.vy*dt;o.a+=o.va*dt;if(o.y<-60){o.y=H+60;o.x=Math.random()*W}tile(o)}}
+  for(var j=0;j<P.length;j++){var p=P[j];p.y-=p.v*dt;p.x+=p.dx*dt+Math.sin(t/1800+p.ph)*.12;if(p.y<-10){P[j]=mk(false);continue}
+   var tw=.55+.45*Math.sin(t/700+p.ph);x.globalAlpha=p.a*tw;x.fillStyle='#ffd88a';x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill();}
+  x.globalAlpha=1;
+ }
+ size();for(var k=0;k<(W<700?5:9);k++)T.push(mkT());
+ addEventListener('resize',function(){size()});
+ document.addEventListener('visibilitychange',function(){if(document.hidden){run=false}else if(!run){run=true;last=0;requestAnimationFrame(frame)}});
+ if(reduce){x.clearRect(0,0,W,H);return}
+ requestAnimationFrame(frame);
+})();
+</script></body></html>
