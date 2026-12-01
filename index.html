@@ -331,6 +331,73 @@ html[data-debug=1] .voice-diagnostics{display:block}
 .linkbtn{color:var(--accent)}
 details.set{background:var(--panel);border:1px solid var(--gold-b)}
 .ad{border:1px dashed var(--gold-b)}
+
+/* ===== v4.1: draw pile + icon bar + landscape ===== */
+.msgrow{display:flex;align-items:center;gap:10px;justify-content:center;min-height:30px}
+#drawpile{position:relative;width:46px;height:60px;background:none;border:0;box-shadow:none;padding:0;flex:none}
+#drawpile:active{transform:none}
+#drawpile .dbk{position:absolute;width:28px;height:48px;border-radius:6px;background:linear-gradient(160deg,color-mix(in srgb,var(--back) 70%,#fff),var(--back));border:1px solid rgba(0,0,0,.45);box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+#drawpile .dbk.a{left:2px;top:9px;transform:rotate(-7deg)}
+#drawpile .dbk.b{left:8px;top:5px;transform:rotate(-2deg)}
+#drawpile .dbk.c{left:14px;top:1px;transform:rotate(4deg)}
+#drawpile .dcnt{position:absolute;bottom:-2px;inset-inline-end:-3px;background:var(--accent);color:#2a1e05;font-size:.66rem;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.35);font-weight:800;z-index:2}
+#drawpile.active{cursor:pointer;animation:dpulse 1.1s ease-in-out infinite}
+#drawpile.active .dbk{border-color:var(--accent)}
+@keyframes dpulse{50%{filter:drop-shadow(0 0 12px var(--accent));transform:translateY(-4px)}}
+#drawpile.empty{opacity:.3}
+/* icon bar: consistent 40px buttons */
+.topbar{align-items:center}
+.tb .ib,button.ib,#b-lang{height:40px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.tb .ib,button.ib{width:40px}
+#b-lang{width:auto;min-width:44px;padding:0 11px;font-weight:800;font-size:.8rem}
+.gtop .ib{width:40px;height:40px;border-radius:13px}
+#game .score{font-size:.72rem;padding:5px 12px;border-radius:13px;gap:3px 10px}
+/* rotate prompt (browser/PWA portrait while in game) */
+#rotate{display:none;position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+#rotate .ric{font-size:4rem;animation:rot 1.6s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:900px){body:has(#game.on) #rotate{display:flex}}
+/* landscape gameplay layout */
+@media (orientation:landscape){
+ #game{padding:4px 8px;gap:4px}
+ #game .topbar{max-width:none}
+ #game .hud{max-width:none}
+ .gtop .ib{width:34px;height:34px;border-radius:11px}
+ .voice{position:fixed;inset-inline-end:8px;top:52px;flex-direction:column;width:auto;gap:6px;z-index:6}
+ .voice button{flex:none;width:44px;height:44px;padding:0;border-radius:13px;font-size:.72rem;line-height:1.05}
+ #micbtn,#mutebtn,#vnotebtn{font-size:0}
+ #micbtn::after{content:'🎙';font-size:1.15rem}
+ #mutebtn::after{content:'🔇';font-size:1.15rem}
+ #vnotebtn::after{content:'🎤';font-size:1.15rem}
+ #game.on .emojis{position:fixed;inset-inline-start:6px;top:56px;flex-direction:column;width:auto;max-width:none;gap:5px;z-index:6;padding:0}
+ .emojis .eb{flex:none;width:38px;height:34px;font-size:1.05rem;padding:0}
+ .vnotes{position:fixed;bottom:4px;inset-inline-end:60px;max-width:36vw;z-index:6}
+ #game .table{border-width:6px;border-radius:18px}
+ .opp{padding:2px}
+ .opp .av{transform:scale(.72)}
+ .opp .bk{display:none}
+ .opp .pn{font-size:.62rem;padding:0 7px}
+ .opp.top{flex-direction:row;gap:8px}
+ .mine{flex-direction:row;align-items:center;gap:12px;padding:4px 10px 6px}
+ #me{flex:none}
+ .pf.me .av{width:30px;height:30px;font-size:.85rem}
+ .pf.me .pn{display:none}
+ .msgrow{flex:none;flex-direction:row;gap:8px;align-items:center;min-height:0}
+ #msg{font-size:.72rem;padding:2px 10px}
+ #drawpile{width:42px;height:54px}
+ .hand{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 2px;scrollbar-width:none}
+ .hand::-webkit-scrollbar{display:none}
+ .hand .tl svg{width:26px;height:52px}
+ .hero svg{max-height:90px}
+ #stats{display:none}
+}
+@media (orientation:landscape) and (max-height:430px){
+ .opp .av{transform:scale(.62)}
+ .hand .tl svg{width:24px;height:48px}
+ .gtop .ib{width:32px;height:32px}
+ #game .score{font-size:.62rem;padding:3px 8px}
+}
+body:has(#game.on) #install{display:none!important}
 </style></head><body>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
@@ -369,12 +436,13 @@ details.set{background:var(--panel);border:1px solid var(--gold-b)}
   <div class="topbar gtop"><button class="ib" id="g-leave" data-ic="back"></button><div class="hud"><div class="score" id="score"></div></div><div class="tb"><button class="ib b-3d">2D</button><button class="ib b-rules" data-ic="help"></button><button class="ib" id="g-music" data-ic="music"></button></div></div>
   <div class="voice" id="voice"><button id="micbtn"></button><button class="sec" id="vnotebtn"></button><button class="sec" id="mutebtn"></button></div>
   <div class="table"><div class="opp top" id="opp-top"></div><div class="opp left" id="opp-left"></div><div class="board" id="board"></div><div class="opp right" id="opp-right"></div>
-  <div class="mine"><div id="me"></div><div class="msg" id="msg"></div><div class="hand" id="hand"></div></div></div>
+  <div class="mine"><div id="me"></div><div class="msgrow"><button id="drawpile" type="button" aria-label="draw"></button><div class="msg" id="msg"></div></div><div class="hand" id="hand"></div></div></div>
   <div class="vnotes" id="vnotes"></div>
   <div class="emojis" id="emojis"></div>
 </section>
 <div class="ad" id="ad" style="margin:6px auto"></div>
 <div id="away" style="display:none;position:fixed;top:0;left:0;right:0;z-index:20;background:#b3261e;color:#fff;padding:10px;justify-content:center;font-weight:700"></div>
+<div id="rotate"><div class="ric">📱</div><b data-i="rotate"></b></div>
 <div id="toast"></div><div id="emos"></div><div id="install" class="install"></div>
 <div class="modal" id="over"><div class="box"></div></div>
 <div class="modal" id="rules"><div class="box"><h2 data-i="rules"></h2><div class="body"></div><button id="rules-close" data-i="close"></button></div></div>
@@ -814,7 +882,7 @@ function hostDrive() {
   if (st.phase !== 'play' || st.away) return;
   const p = st.turn, pl = st.players[p];
   const legal = E.legalMoves(st, p);
-  if (!legal.length && st.drawRule && st.boneyard.length) { botTimer = setTimeout(() => { E.draw(st, p); hostSend(); hostDrive(); }, pl.type === 'bot' ? 700 : 800); return; }
+  if (!legal.length && st.drawRule && st.boneyard.length) { if (pl.type === 'bot') botTimer = setTimeout(() => { E.draw(st, p); hostSend(); hostDrive(); }, 700); return; }
   if (pl.type === 'bot') {
     botTimer = setTimeout(() => { const a = E.botMove(st, p); if (a.k === 'draw') E.draw(st, p); else E.play(st, p, a.tile, a.end); hostSend(); hostDrive(); }, 900 + Math.random() * 700);
   }
@@ -826,6 +894,7 @@ function act(a) { // human action
 function hostApply(seat, a) {
   const st = G.st; if (st.phase !== 'play' || st.turn !== seat || st.away) return;
   if (a.k === 'play') E.play(st, seat, a.tile, a.end);
+  else if (a.k === 'draw') E.draw(st, seat);
   hostSend(); hostDrive();
 }
 function newRound() {
@@ -931,7 +1000,16 @@ function render() {
   if (st.lastMove && st.phase === 'play') { /* append last scoring */ const l = [...st.log].reverse().find((x) => x.k === 'play'); if (l && l.gained) msg += ` · ${nm(l.p)} +${l.gained}!`; }
   if (st.phase === 'play' && st.turn === me && !moves.length) msg += st.drawRule && (st.boneyardN || st.boneyard.length) ? ' · ' + t('draw') + '...' : ' · ' + t('pass');
   $('#msg').textContent = msg;
+  { const dp = $('#drawpile'); if (dp) {
+    const cnt = st.boneyardN != null ? st.boneyardN : st.boneyard.length;
+    const canDraw = st.phase === 'play' && st.turn === me && !moves.length && st.drawRule && cnt > 0;
+    dp.style.visibility = st.drawRule && st.phase === 'play' ? 'visible' : 'hidden';
+    dp.classList.toggle('active', !!canDraw); dp.classList.toggle('empty', st.drawRule && cnt === 0);
+    dp.innerHTML = '<i class="dbk a"></i><i class="dbk b"></i><i class="dbk c"></i><b class="dcnt">' + cnt + '</b>';
+    dp.onclick = () => { if (canDraw) act({ k: 'draw' }); };
+  } }
   $('#voice').style.display = G.role === 'solo' ? 'none' : 'flex'; $('#micbtn').classList.toggle('live', !!mic.stream);
+  const embar = $('.emojis'); if (embar) embar.style.display = G.role === 'solo' ? 'none' : '';
   $('#mutebtn').style.display = G.role === 'solo' ? 'none' : '';
   $('#micbtn').textContent = '🎙 ' + (mic.stream ? t('micon') : t('micoff'));
   const vb = $('#vnotebtn'); if (vb) { vb.style.display = G.role === 'solo' ? 'none' : ''; syncVnBtn(); }
@@ -1019,7 +1097,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// v4.0: professional redesign layer; diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
+// v4.1: manual draw pile (visible pile + tap to draw, no auto-draw for humans), SVG icon bar. Previously v4.0: diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -1535,7 +1613,9 @@ function init() {
   document.documentElement.dataset.d3 = D3 ? '1' : '0';
   const hero = $('#hero'); if (hero) { const T3 = [[-26, 34, 6, 6, 0], [-8, 6, 5, 3, 1], [22, 42, 4, 2, 2]]; hero.innerHTML = `<svg viewBox="0 0 330 200" width="100%" style="max-width:340px;overflow:visible"><defs><radialGradient id="hg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#eec25a" stop-opacity=".5"/><stop offset="1" stop-color="#eec25a" stop-opacity="0"/></radialGradient></defs><ellipse cx="165" cy="105" rx="160" ry="95" fill="url(#hg)"/>` + [[40, 50, -18, 6, 6, 0], [110, 28, 8, 5, 3, 1], [190, 60, 24, 4, 2, 2], [236, 20, -10, 1, 0, 3]].map(([x, y, r, a, b, k]) => `<g class="float" style="animation-delay:${k * .4}s" transform="translate(${x} ${y}) rotate(${r} 40 40) scale(1.7)">${tileSVG(30, 60, a, b)}</g>`).join('') + '</svg>'; }
   const bf = $('#b-friend'); if (bf) bf.onclick = () => { const f = $('#friendbox'); f.style.display = f.style.display === 'flex' ? 'none' : 'flex'; };
-  const upd3 = () => { document.documentElement.dataset.d3 = D3 ? '1' : '0'; document.querySelectorAll('.b-3d').forEach((b) => (b.textContent = D3 ? '3D' : '2D')); };
+  const ICO2 = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16"/></svg>';
+  const ICO3 = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M12 11L4 6.5M12 11l8-4.5M12 11v9"/></svg>';
+  const upd3 = () => { document.documentElement.dataset.d3 = D3 ? '1' : '0'; document.querySelectorAll('.b-3d').forEach((b) => { b.innerHTML = D3 ? ICO3 : ICO2; b.title = D3 ? '3D' : '2D'; }); };
   document.querySelectorAll('.b-3d').forEach((b) => (b.onclick = () => { D3 = !D3; LS('dm_3d', D3 ? '1' : '0'); upd3(); if (G.st) render(); }));
   upd3();
   
@@ -1576,7 +1656,7 @@ Object.assign(T.ar, {
   rkn: ['برونز', 'فضة', 'ذهب', 'بلاتين', 'دايموند', 'ماستر'],
   achn: ['أول فوز', '١٠ انتصارات', '٣ انتصارات ورا بعض', '٢٥ لعبة', 'أول فوز أونلاين', 'هدية ٣ أيام ورا بعض', 'مستوى ٥'],
   music: 'الموسيقى', sfx: 'المؤثرات الصوتية', lightmode: 'الوضع الفاتح', lang2: 'اللغة', board: 'شكل الترابيزة', tiles: 'ألوان القطع', d3: 'عرض ثلاثي الأبعاد', boards: ['كلاسيك', 'نيون', 'خشب', 'محيط', 'كاندي'], tilesn: ['عاجي', 'أسود', 'أزرق', 'ألوان واضحة (لعمى الألوان)'],
-  tut: 'شرح اللعبة', apk: 'حمّل تطبيق الأندرويد', install: 'ثبّت اللعبة على جهازك', installb: 'تثبيت', yourcode: 'كودك', micstart: 'افتح المايك واتكلم 🎙', micon2: 'المايك شغال، اتكلم 🎙', friendsT: 'الأصدقاء', needacct: 'سجّل دخول عشان تضيف أصدقاء وتظهر في الترتيب', signin2: 'سجّل دخول', name2: 'الاسم', accT: 'الحساب', xpgain: 'خبرة', matchxp: 'خبرة المباراة', lvlup: 'ترقية! مستوى', unlocked: 'إنجاز جديد', giftgot: 'استلمت', next: 'التالي', prev: 'السابق', skip: 'تخطي', done: 'يلا نلعب', invitel: 'ادعو صاحبك', online: 'متصل', joinc: 'ادخل بالكود', pos: 'ترتيب', gamesw: 'ماتشات', tiles2: 'قطع', you2: 'أنت', host: 'صاحب الغرفة', cpu: 'كمبيوتر', seatEmpty: 'فاضي', ago: '', roomhint: 'ابعت الكود أو اللينك لصحابك',
+  tut: 'شرح اللعبة', apk: 'حمّل تطبيق الأندرويد', install: 'ثبّت اللعبة على جهازك', installb: 'تثبيت', yourcode: 'كودك', micstart: 'افتح المايك واتكلم 🎙', rotate: 'لفّ الموبايل عشان تلعب 📱', micon2: 'المايك شغال، اتكلم 🎙', friendsT: 'الأصدقاء', needacct: 'سجّل دخول عشان تضيف أصدقاء وتظهر في الترتيب', signin2: 'سجّل دخول', name2: 'الاسم', accT: 'الحساب', xpgain: 'خبرة', matchxp: 'خبرة المباراة', lvlup: 'ترقية! مستوى', unlocked: 'إنجاز جديد', giftgot: 'استلمت', next: 'التالي', prev: 'السابق', skip: 'تخطي', done: 'يلا نلعب', invitel: 'ادعو صاحبك', online: 'متصل', joinc: 'ادخل بالكود', pos: 'ترتيب', gamesw: 'ماتشات', tiles2: 'قطع', you2: 'أنت', host: 'صاحب الغرفة', cpu: 'كمبيوتر', seatEmpty: 'فاضي', ago: '', roomhint: 'ابعت الكود أو اللينك لصحابك',
   tutS: [['🎯', 'الهدف', 'خلّص كل قطع الدومينو اللي معاك قبل الباقيين، أو خلّي إيدك أخف من إيدهم لما اللعبة تتقفل.'], ['🀄', 'ازاي تلعب', 'اضغط على قطعة منورة (ليها وهج) وهتتحط على طرف الشكل. لو معاكش، بتسحب من الأرضية أو بتفوّت.'], ['🧮', 'النقط', 'في الدومينو المصري: اللي يخلّص بياخد مجموع نقط الباقيين. في ألف فايفز: لو مجموع الأطراف من مضاعفات ٥ بتاخد النقط.'], ['🌍', 'أونلاين', 'اضغط «العب أونلاين» لماتش سريع، أو اعمل غرفة وابعت الكود لصحابك. لو حد فصل، عنده ٣٠ ثانية يرجع.'], ['🎙️', 'كلام وإيموجي', 'افتح المايك عشان تتكلم مع اللاعبين، واستخدم الإيموجي تحت الترابيزة للتفاعل.']]
 });
 Object.assign(T.en, {
@@ -1585,7 +1665,7 @@ Object.assign(T.en, {
   rkn: ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master'],
   achn: ['First win', '10 wins', '3 wins in a row', '25 games', 'First online win', '3-day gift streak', 'Level 5'],
   music: 'Music', sfx: 'Sound effects', lightmode: 'Light mode', lang2: 'Language', board: 'Table theme', tiles: 'Tile colors', d3: '3D view', boards: ['Classic', 'Neon', 'Wood', 'Ocean', 'Candy'], tilesn: ['Ivory', 'Ebony', 'Blue', 'High contrast (color-blind friendly)'],
-  tut: 'How to play', apk: 'Download Android app', install: 'Install the game on your device', installb: 'Install', yourcode: 'Your code', micstart: 'Turn on the mic and talk 🎙', micon2: 'Mic is on, talk 🎙', friendsT: 'Friends', needacct: 'Sign in to add friends and appear in the ranking', signin2: 'Sign in', name2: 'Name', accT: 'Account', xpgain: 'XP', matchxp: 'Match XP', lvlup: 'Level up! Level', unlocked: 'Achievement unlocked', giftgot: 'Received', next: 'Next', prev: 'Back', skip: 'Skip', done: "Let's play", invitel: 'Invite a friend', online: 'Online', joinc: 'Join with code', pos: 'Rank', gamesw: 'games', tiles2: 'tiles', you2: 'You', host: 'Host', cpu: 'Computer', seatEmpty: 'Empty', ago: '', roomhint: 'Send the code or link to your friends',
+  tut: 'How to play', apk: 'Download Android app', install: 'Install the game on your device', installb: 'Install', yourcode: 'Your code', micstart: 'Turn on the mic and talk 🎙', rotate: 'Rotate your phone to play 📱', micon2: 'Mic is on, talk 🎙', friendsT: 'Friends', needacct: 'Sign in to add friends and appear in the ranking', signin2: 'Sign in', name2: 'Name', accT: 'Account', xpgain: 'XP', matchxp: 'Match XP', lvlup: 'Level up! Level', unlocked: 'Achievement unlocked', giftgot: 'Received', next: 'Next', prev: 'Back', skip: 'Skip', done: "Let's play", invitel: 'Invite a friend', online: 'Online', joinc: 'Join with code', pos: 'Rank', gamesw: 'games', tiles2: 'tiles', you2: 'You', host: 'Host', cpu: 'Computer', seatEmpty: 'Empty', ago: '', roomhint: 'Send the code or link to your friends',
   tutS: [['🎯', 'Goal', 'Get rid of all your tiles before the others, or hold a lighter hand when the game blocks.'], ['🀄', 'How to play', 'Tap a glowing tile and it goes on an open end. No move? Draw from the boneyard or pass.'], ['🧮', 'Scoring', 'Egyptian: the winner scores the opponents\' pips. All Fives: score when the open ends add up to a multiple of 5.'], ['🌍', 'Online', 'Tap "Play online" for a quick match, or create a room and send the code. A dropped player has 30 seconds to return.'], ['🎙️', 'Talk and react', 'Turn on the mic to talk to players, and use the emoji row under the table.']]
 });
 
@@ -1794,7 +1874,7 @@ function settingsPage(body) {
   $('#s-music').onclick = () => { toggleMusic(); };
   $('#s-sfx').onclick = () => { PF.sfx = PF.sfx ? 0 : 1; savePF(); openPage('settings'); sfx('place'); };
   $('#s-mode').onclick = () => { PF.mode = PF.mode === 'dark' ? 'light' : 'dark'; savePF(); applyLook(); openPage('settings'); };
-  $('#s-3d').onclick = () => { D3 = !D3; LS('dm_3d', D3 ? '1' : '0'); document.documentElement.dataset.d3 = D3 ? '1' : '0'; document.querySelectorAll('.b-3d').forEach((b) => (b.textContent = D3 ? '3D' : '2D')); openPage('settings'); };
+  $('#s-3d').onclick = () => { D3 = !D3; LS('dm_3d', D3 ? '1' : '0'); document.documentElement.dataset.d3 = D3 ? '1' : '0'; document.querySelectorAll('.b-3d').forEach((b) => (b.innerHTML = D3 ? ICO3 : ICO2)); openPage('settings'); };
   $('#s-lang').onclick = () => $('#b-lang').click();
   body.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { PF.board = b.dataset.b; savePF(); applyLook(); openPage('settings'); }));
   body.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { PF.tiles = b.dataset.t; savePF(); applyLook(); openPage('settings'); if (G.st) render(); }));
