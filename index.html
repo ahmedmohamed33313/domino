@@ -963,7 +963,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// v3.5: voice notes (record->chunked channel->tap to play) + verified relay live voice.
+// v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -979,7 +979,7 @@ function vxPc(rid, iid, callee) {
   const iceAt = ICE_AT;
   const tr = callee ? null : pc.addTransceiver('audio', { direction: 'sendrecv' });
   e = VX.pcs[rid] = { pc, tr, rid, iid: iid || Math.random().toString(36).slice(2), t0: Date.now(), bad: 0, pend: [], ok: false, iceAt };
-  pc.onicecandidate = (ev) => { if (ev.candidate) vxSend(rid, { k: 'ice', i: e.iid, c: ev.candidate }); };
+  pc.onicecandidate = (ev) => { if (ev.candidate) { if (ev.candidate.type === 'relay') e.relay = true; vxSend(rid, { k: 'ice', i: e.iid, c: ev.candidate }); } };
   pc.ontrack = (ev) => vxAudio(rid, ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]));
   pc.oniceconnectionstatechange = () => { const is = pc.iceConnectionState; if (is === 'disconnected' || is === 'failed') { try { pc.restartIce(); } catch (x) {} } };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { e.bad = 0; if (!e.ok) { e.ok = true; if (VX.had) toast(lang === 'ar' ? '🔊 الصوت رجع' : '🔊 Voice reconnected'); VX.had = true; } } };
@@ -1056,11 +1056,12 @@ async function vxDiagnostics() {
       let rx=0,tx=0; stats.forEach(x=>{ if(x.type==='inbound-rtp' && x.kind==='audio') rx+=x.bytesReceived||0; if(x.type==='outbound-rtp' && x.kind==='audio') tx+=x.bytesSent||0; });
       bytes = ' TX:'+Math.round(tx/1024)+'k RX:'+Math.round(rx/1024)+'k';
     } catch(x) {}
-    parts.push(e.pc.iceConnectionState + (route ? '/'+route : '') + bytes);
+    parts.push(e.pc.iceConnectionState + (route ? '/'+route : '') + (e.relay ? '' : ' norelay') + bytes);
   }
+  const auds = Object.values(mic.audio).map((a) => (a.srcObject ? (a.paused ? 'paused' : (a.muted ? 'muted' : 'playing')) : 'idle'));
   const ml = Math.round(lvl.me || 0);
   const pl = Object.keys(VX.pcs).map(r => Math.round(lvl[r] || 0)).join(',');
-  const text = (lang==='ar' ? 'المايك: ' : 'Mic: ') + (mic.stream ? 'ON' : 'OFF') + ' ['+VX.permission+'] LVL:'+ml+' | ICE: '+(parts.join(' | ') || (lang==='ar'?'مستني لاعب':'waiting for player')) + (pl ? ' P-LVL:'+pl : '') + (VX.error ? ' | '+VX.error : '');
+  const text = (lang==='ar' ? 'المايك: ' : 'Mic: ') + (mic.stream ? 'ON' : 'OFF') + ' ['+VX.permission+'] LVL:'+ml+' | ICE: '+(parts.join(' | ') || (lang==='ar'?'مستني لاعب':'waiting for player')) + (pl ? ' P-LVL:'+pl : '') + (auds.length ? ' AUD:'+auds.join(',') : '') + (VX.error ? ' | '+VX.error : '');
   for (const id of ['lobby','game']) {
     const root=document.getElementById(id); if(!root || !root.classList.contains('on')) continue;
     let el=root.querySelector('.voice-diagnostics'); if(!el) { el=document.createElement('div'); el.className='voice-diagnostics'; root.appendChild(el); } el.textContent=text;
@@ -1146,14 +1147,22 @@ function syncMicState() {
   if (G.role === 'host') { G.st.players[G.seat].mic = on; if (G.lobby) lobbyBroadcast(); else hostSend(); } else if (G.net && G.net.conn) G.net.conn.send({ t: 'mic', on });
   if (G.st && !G.lobby) render(); else showLobby();
 }
-document.addEventListener('click', () => { Object.values(mic.audio).forEach((a) => { if (a.paused) a.play().catch(() => {}); }); }, true);
+const vxReplay = () => { Object.values(mic.audio).forEach((a) => { if (a.paused && a.srcObject) a.play().catch(() => {}); }); };
+document.addEventListener('click', vxReplay, true);
+document.addEventListener('touchend', vxReplay, true);
 function toggleMute() { mic.muted = !mic.muted; Object.entries(mic.audio).forEach(([k, a]) => (a.muted = mic.muted || mic.pm.has(k))); render(); }
 function togglePlayerMute(seat) { const id = G.peers && G.peers[seat]; if (!id) return; if (mic.pm.has(id)) mic.pm.delete(id); else mic.pm.add(id); if (mic.audio[id]) mic.audio[id].muted = mic.muted || mic.pm.has(id); render(); }
 
 // ---------- transport: Supabase Realtime broadcast (server relayed, works behind any NAT)
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
 let ICE_TURN = [], ICE_AT = 0;
-function iceApply(arr) { const l = (arr || []).filter((s) => s && s.urls); if (l.length) { ICE_TURN = l; ICE_AT = Date.now(); } }
+function iceApply(arr) {
+  const l = (arr || []).filter((s) => s && s.urls).map((s) => {
+    const urls = (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/^turn:[^?]+:443$/.test(u));
+    return { ...s, urls: urls.length === 1 ? urls[0] : urls };
+  }).filter((s) => s.urls && (!Array.isArray(s.urls) || s.urls.length));
+  if (l.length) { ICE_TURN = l; ICE_AT = Date.now(); }
+}
 async function iceFetch() {
   try { if (CFG && CFG.TURN_URL && !ICE_TURN.length) iceApply([{ urls: CFG.TURN_URL.split(','), username: CFG.TURN_USER, credential: CFG.TURN_CRED }]); } catch (e) {}
   if (!CFG || !CFG.TURN_API) return;
@@ -1238,7 +1247,7 @@ function hostRoom(opts) {
   G.hb = setInterval(() => {
     if (G !== myG) { clearInterval(myG.hb); return; }
     chan.send('*', { t: 'hb' });
-    for (const [s, c] of Object.entries(G.net.conns)) if (Date.now() - (G.seen[s] || 0) > 9000) { c.close(); dropSeat(+s, c, false); }
+    for (const [s, c] of Object.entries(G.net.conns)) if (Date.now() - (G.seen[s] || 0) > 15000) { c.close(); dropSeat(+s, c, false); }
   }, 3000);
 }
 
@@ -1327,6 +1336,7 @@ function joinRoom(codeArg, jopts) {
   G.watch = setInterval(() => {
     if (G !== myG) { clearInterval(myG.watch); return; }
     if (!myG.joined || myG.leaving) return;
+    if (myG.net && myG.net.conn) myG.net.conn.send({ t: 'hb2' });
     const silent = Date.now() - myG.lastHost;
     if (silent > 10000 && !myG.reconnecting) { myG.reconnecting = true; myG.rcAt = Date.now(); showAway(t('reconn'), 30000); }
     if (myG.reconnecting) {
