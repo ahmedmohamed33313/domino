@@ -420,6 +420,17 @@ body:has(#game.on) #install{display:none!important}
  .hand .tl svg{width:40px;height:80px}
  .bgrid .bk{width:26px;height:44px}
 }
+
+/* ===== v4.3: opponent face-down tiles in landscape ===== */
+@media (orientation:landscape){
+ #game .opp .bk{display:flex!important;gap:3px}
+ #game .opp.top{flex-direction:row;gap:10px}
+ #game .opp.top .bk{flex-wrap:nowrap;max-width:none}
+ #game .opp.top .bk i{width:16px;height:30px}
+ #game .opp.left,#game .opp.right{flex-direction:column;gap:4px}
+ #game .opp.left .bk,#game .opp.right .bk{max-width:64px;flex-wrap:wrap;justify-content:center}
+ #game .opp.left .bk i,#game .opp.right .bk i{width:28px;height:15px}
+}
 </style></head><body>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
@@ -1142,7 +1153,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// v4.2: manual draw pile (visible pile + tap to draw, no auto-draw for humans), SVG icon bar. Previously v4.0: diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
+// v4.3: manual draw pile (visible pile + tap to draw, no auto-draw for humans), SVG icon bar. Previously v4.0: diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
