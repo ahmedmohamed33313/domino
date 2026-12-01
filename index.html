@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>دومينو</title>
 <meta name="theme-color" content="#1a1f55"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet"><style>:root{--bg:#171c4a;--bg2:#090c26;--table:#1a7a56;--table2:#0b4a34;--tile:#f6efdc;--tile-hi:#fffdf6;--tile-lo:#d8cdb0;--tile-edge:#a89c7c;--pip:#16110c;--pip-hi:#4a423a;--accent:#ffd166;--text:#f1f3ff;--panel:rgba(255,255,255,.07);--btn:#6a6cff;--btnt:#fff;--back:#2a4d8f;--rim1:#7a4a22;--rim2:#4a2810;--card:rgba(26,32,84,.72)}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet"><style>:root{--bg:#171c4a;--bg2:#090c26;--table:#4a2c15;--table2:#1e0e04;--tile:#fdfaf0;--tile-hi:#fffefb;--tile-lo:#e9e1cb;--tile-edge:#a99d81;--pip:#0d0b08;--pip-hi:#35312a;--accent:#ffd166;--text:#f1f3ff;--panel:rgba(255,255,255,.07);--btn:#6a6cff;--btnt:#fff;--back:#2a4d8f;--rim1:#3a2413;--rim2:#170b04;--card:rgba(26,32,84,.72)}
 [data-theme=cafe]{--bg:#2b1a10;--bg2:#150b05;--table:#7d4e2c;--table2:#472816;--tile:#f3e6c8;--tile-hi:#fff8e6;--tile-lo:#d4c093;--tile-edge:#9a8250;--pip:#2b1a10;--accent:#f0a64a;--back:#7a2e1b;--rim1:#3b2415;--rim2:#1e1008;--card:rgba(35,20,10,.75)}
 [data-theme=royal]{--bg:#2a0a14;--bg2:#12040a;--table:#8a1736;--table2:#4a0919;--tile:#fff3d1;--tile-hi:#fffbea;--tile-lo:#e3cf9a;--tile-edge:#b8923c;--pip:#4a0a1a;--pip-hi:#8a2a44;--accent:#f5c542;--back:#c9a24a;--rim1:#c9a24a;--rim2:#7a5a18;--card:rgba(40,8,18,.75)}
 [data-theme=night]{--bg:#070b1a;--bg2:#030510;--table:#25356b;--table2:#0e1633;--tile:#e8ecf8;--tile-hi:#fafbff;--tile-lo:#bcc4e0;--tile-edge:#7f8ab4;--pip:#101733;--pip-hi:#3a4678;--accent:#6ec1ff;--back:#3b4a8f;--rim1:#3b4468;--rim2:#171c35;--card:rgba(8,12,30,.78)}
@@ -142,6 +142,12 @@ details.accd[open]>summary::after{transform:rotate(-90deg)}
 .accform{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .ubox{padding:10px 12px}
 .table{background:
+ radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.5) 100%) padding-box,
+ url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='280'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.008 .11' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .13  0 0 0 0 .06  0 0 0 0 .02  0 0 0 .55 0'/></filter><rect width='280' height='280' filter='url(%23w)'/></svg>") padding-box,
+ url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>") padding-box,
+ radial-gradient(ellipse at 50% 40%,var(--table),var(--table2)) padding-box,
+ linear-gradient(145deg,var(--rim1),var(--rim2)) border-box}
+[data-theme=neon] .table,[data-theme=night] .table{background:
  radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.5) 100%) padding-box,
  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>") padding-box,
  radial-gradient(ellipse at 50% 40%,var(--table),var(--table2)) padding-box,
@@ -654,9 +660,9 @@ function tileSVG(w, h, a, b) {
   body += `<rect x="2.4" y="2.4" width="${w - 4.8}" height="${h - 4.8}" rx="${rx * .8}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`;
   body += `<rect x="1" y="1" width="${w - 2}" height="${(h - 2) * .5}" rx="${rx}" fill="url(#gl)"/>`;
   const cx = w / 2, cy = h / 2;
-  if (hor) body += `<line x1="${cx}" y1="6" x2="${cx}" y2="${h - 6}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/><line x1="${cx + 1.4}" y1="6" x2="${cx + 1.4}" y2="${h - 6}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>` + half(a, 0, 0, s) + half(b, s, 0, s);
-  else body += `<line x1="6" y1="${cy}" x2="${w - 6}" y2="${cy}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/><line x1="6" y1="${cy + 1.4}" x2="${w - 6}" y2="${cy + 1.4}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>` + half(a, 0, 0, s) + half(b, 0, s, s);
-  body += `<circle cx="${cx}" cy="${cy + .6}" r="2.6" fill="#000" opacity=".3"/><circle cx="${cx}" cy="${cy}" r="2.3" fill="#d8b04e" stroke="#7a5a12" stroke-width=".6"/><circle cx="${cx - .7}" cy="${cy - .7}" r=".8" fill="#fff" opacity=".8"/>`;
+  if (hor) body += `<line x1="${cx}" y1="5" x2="${cx}" y2="${h - 5}" stroke="rgba(12,10,7,.85)" stroke-width="1.4"/>` + half(a, 0, 0, s) + half(b, s, 0, s);
+  else body += `<line x1="5" y1="${cy}" x2="${w - 5}" y2="${cy}" stroke="rgba(12,10,7,.85)" stroke-width="1.4"/>` + half(a, 0, 0, s) + half(b, 0, s, s);
+  body += `<circle cx="${cx}" cy="${cy + .5}" r="1.9" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="1.7" fill="#3c3833" stroke="#181512" stroke-width=".5"/><circle cx="${cx - .5}" cy="${cy - .5}" r=".6" fill="#cfd0d2" opacity=".9"/>`;
   return body;
 }
 function tileEl(a, b, cls) {
@@ -947,7 +953,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// Voice repair v3.3: verified Metered relay and live ICE diagnostics.
+// Voice repair v3.4: verified Metered relay, ICE restart, live mic/peer audio levels in diagnostics.
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -965,6 +971,7 @@ function vxPc(rid, iid, callee) {
   e = VX.pcs[rid] = { pc, tr, rid, iid: iid || Math.random().toString(36).slice(2), t0: Date.now(), bad: 0, pend: [], ok: false, iceAt };
   pc.onicecandidate = (ev) => { if (ev.candidate) vxSend(rid, { k: 'ice', i: e.iid, c: ev.candidate }); };
   pc.ontrack = (ev) => vxAudio(rid, ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]));
+  pc.oniceconnectionstatechange = () => { const is = pc.iceConnectionState; if (is === 'disconnected' || is === 'failed') { try { pc.restartIce(); } catch (x) {} } };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { e.bad = 0; if (!e.ok) { e.ok = true; if (VX.had) toast(lang === 'ar' ? '🔊 الصوت رجع' : '🔊 Voice reconnected'); VX.had = true; } } };
   if (mic.stream && tr) { const tk = mic.stream.getAudioTracks()[0]; if (tk) tr.sender.replaceTrack(tk).catch(() => {}); }
   return e;
@@ -1041,7 +1048,9 @@ async function vxDiagnostics() {
     } catch(x) {}
     parts.push(e.pc.iceConnectionState + (route ? '/'+route : '') + bytes);
   }
-  const text = (lang==='ar' ? 'المايك: ' : 'Mic: ') + (mic.stream ? 'ON' : 'OFF') + ' ['+VX.permission+'] | ICE: '+(parts.join(' | ') || (lang==='ar'?'مستني لاعب':'waiting for player')) + (VX.error ? ' | '+VX.error : '');
+  const ml = Math.round(lvl.me || 0);
+  const pl = Object.keys(VX.pcs).map(r => Math.round(lvl[r] || 0)).join(',');
+  const text = (lang==='ar' ? 'المايك: ' : 'Mic: ') + (mic.stream ? 'ON' : 'OFF') + ' ['+VX.permission+'] LVL:'+ml+' | ICE: '+(parts.join(' | ') || (lang==='ar'?'مستني لاعب':'waiting for player')) + (pl ? ' P-LVL:'+pl : '') + (VX.error ? ' | '+VX.error : '');
   for (const id of ['lobby','game']) {
     const root=document.getElementById(id); if(!root || !root.classList.contains('on')) continue;
     let el=root.querySelector('.voice-diagnostics'); if(!el) { el=document.createElement('div'); el.className='voice-diagnostics'; root.appendChild(el); } el.textContent=text;
@@ -1368,7 +1377,7 @@ async function cloudInit() { if (!SB.url) return; readHashSession(); await ensur
 
 // ---------- init
 function init() {
-  document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tile-hi)"/><stop offset=".55" style="stop-color:var(--tile)"/><stop offset="1" style="stop-color:var(--tile-lo)"/></linearGradient><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pip-hi)"/><stop offset="1" style="stop-color:var(--pip)"/></radialGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="ts" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs></svg>');
+  document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tile-hi)"/><stop offset=".55" style="stop-color:var(--tile)"/><stop offset="1" style="stop-color:var(--tile-lo)"/></linearGradient><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pip-hi)"/><stop offset="1" style="stop-color:var(--pip)"/></radialGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="ts" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs></svg>');
   document.documentElement.dataset.d3 = D3 ? '1' : '0';
   const hero = $('#hero'); if (hero) { const T3 = [[-26, 34, 6, 6, 0], [-8, 6, 5, 3, 1], [22, 42, 4, 2, 2]]; hero.innerHTML = `<svg viewBox="0 0 330 200" width="100%" style="max-width:340px;overflow:visible"><defs><radialGradient id="hg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#7c5cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs><ellipse cx="165" cy="105" rx="160" ry="95" fill="url(#hg)"/>` + [[40, 50, -18, 6, 6, 0], [110, 28, 8, 5, 3, 1], [190, 60, 24, 4, 2, 2], [236, 20, -10, 1, 0, 3]].map(([x, y, r, a, b, k]) => `<g class="float" style="animation-delay:${k * .4}s" transform="translate(${x} ${y}) rotate(${r} 40 40) scale(1.7)">${tileSVG(30, 60, a, b)}</g>`).join('') + '</svg>'; }
   const bf = $('#b-friend'); if (bf) bf.onclick = () => { const f = $('#friendbox'); f.style.display = f.style.display === 'flex' ? 'none' : 'flex'; };
@@ -1458,7 +1467,7 @@ function claimGift() {
 
 // ---- look & feel
 const BOARDS = { classic: 'felt', neon: 'neon', wood: 'cafe', ocean: 'ocean', candy: 'candy' };
-const BSW = { classic: ['#1a7a56', '#0b4a34'], neon: ['#4a12a0', '#12031f'], wood: ['#a0683a', '#472816'], ocean: ['#1f7fc4', '#0a2f5c'], candy: ['#ff8fc7', '#b44fd6'] };
+const BSW = { classic: ['#4a2c15', '#1e0e04'], neon: ['#4a12a0', '#12031f'], wood: ['#a0683a', '#472816'], ocean: ['#1f7fc4', '#0a2f5c'], candy: ['#ff8fc7', '#b44fd6'] };
 const CBC = { 1: '#0072B2', 2: '#E69F00', 3: '#009E73', 4: '#CC79A7', 5: '#D55E00', 6: '#222222' };
 function applyLook() {
   const h = document.documentElement; h.dataset.mode = PF.mode; h.dataset.theme = BOARDS[PF.board] || 'felt'; h.dataset.tiles = PF.tiles;
