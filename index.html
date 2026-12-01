@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>دومينو</title>
-<meta name="theme-color" content="#1a1f55"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#171208"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet"><style>:root{--bg:#171c4a;--bg2:#090c26;--table:#4a2c15;--table2:#1e0e04;--tile:#fdfaf0;--tile-hi:#fffefb;--tile-lo:#e9e1cb;--tile-edge:#a99d81;--pip:#0d0b08;--pip-hi:#35312a;--accent:#ffd166;--text:#f1f3ff;--panel:rgba(255,255,255,.07);--btn:#6a6cff;--btnt:#fff;--back:#2a4d8f;--rim1:#3a2413;--rim2:#170b04;--card:rgba(26,32,84,.72)}
 [data-theme=cafe]{--bg:#2b1a10;--bg2:#150b05;--table:#7d4e2c;--table2:#472816;--tile:#f3e6c8;--tile-hi:#fff8e6;--tile-lo:#d4c093;--tile-edge:#9a8250;--pip:#2b1a10;--accent:#f0a64a;--back:#7a2e1b;--rim1:#3b2415;--rim2:#1e1008;--card:rgba(35,20,10,.75)}
 [data-theme=royal]{--bg:#2a0a14;--bg2:#12040a;--table:#8a1736;--table2:#4a0919;--tile:#fff3d1;--tile-hi:#fffbea;--tile-lo:#e3cf9a;--tile-edge:#b8923c;--pip:#4a0a1a;--pip-hi:#8a2a44;--accent:#f5c542;--back:#c9a24a;--rim1:#c9a24a;--rim2:#7a5a18;--card:rgba(40,8,18,.75)}
@@ -275,6 +275,62 @@ body:has(#game.on) #ad,body:has(#lobby.on) #ad{display:none}
 .vn.playing{border-color:var(--accent);box-shadow:0 0 10px var(--accent)}
 #vnotebtn.live{background:#b3261e;border-color:#ff6b5e;color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.75}}
+
+/* ===== v4.0 professional redesign layer ===== */
+html[data-mode=dark],:root{--bg:#171208;--bg2:#0a0805;--card:rgba(34,27,16,.8);--text:#f7f0e2;--panel:rgba(255,244,220,.07);--btn:#d9a637;--btnt:#2a1e05;--accent:#eec25a;--gold-b:rgba(238,194,90,.28)}
+html[data-mode=light]{--bg:#f4ecdb;--bg2:#e2d5b9;--card:rgba(255,252,244,.94);--text:#2b2113;--panel:rgba(120,90,30,.09);--btn:#c9962e;--btnt:#fff8ea;--accent:#a97b14;--gold-b:rgba(150,110,30,.35)}
+body{background:radial-gradient(900px 520px at 100% -5%,rgba(238,194,90,.10),transparent 60%),radial-gradient(900px 640px at -10% 0,rgba(160,110,40,.13),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2)) fixed}
+h1{background:linear-gradient(90deg,#f6d68a,#eec25a 45%,#c9962e);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{background:linear-gradient(180deg,#f2cd6d,#d9a637);color:#2a1e05;box-shadow:0 3px 0 rgba(60,40,5,.5),0 8px 20px rgba(217,166,55,.22);text-shadow:none}
+button:hover{filter:brightness(1.05)}
+button.sec{background:var(--panel);color:var(--text);border:1px solid var(--gold-b);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+button.ib{background:var(--panel);color:var(--text);border:1px solid var(--gold-b)}
+input,select{background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid var(--gold-b)}
+.card{border:1px solid var(--gold-b);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+button.mode{border:1px solid var(--gold-b)}
+button.mode .mi{background:rgba(238,194,90,.14);border:1px solid rgba(238,194,90,.2)}
+button.mode.m1{background:linear-gradient(100deg,#f2cd6d 0%,#d9a637 55%,#b8801f 100%);color:#2a1e05;border:0;box-shadow:0 10px 30px rgba(217,166,55,.3)}
+button.mode.m1 .mi{background:rgba(0,0,0,.14);border:0}
+button.mode.m1 small{opacity:.8}
+.pcard{border:1px solid rgba(238,194,90,.4)}
+.pcard .xpbar i{background:linear-gradient(90deg,#eec25a,#c9962e)}
+.giftc{background:linear-gradient(100deg,rgba(238,194,90,.16),rgba(238,194,90,.07));color:var(--text);border:1px solid rgba(238,194,90,.5);box-shadow:0 8px 26px rgba(0,0,0,.3)}
+.giftc .gt small{color:var(--text);opacity:.8}
+.giftc button{background:linear-gradient(180deg,#f2cd6d,#d9a637);color:#2a1e05}
+.hero svg{filter:drop-shadow(0 12px 26px rgba(0,0,0,.55))}
+.code2,#lobby .code{background:linear-gradient(90deg,#f6d68a,#d9a637);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bd{background:linear-gradient(90deg,#8a7a55,#6b5f42);color:#fff}
+.bd.host{background:linear-gradient(90deg,#f2cd6d,#d9a637);color:#2a1e05}
+.bd.you{background:var(--panel);border:1px solid var(--gold-b);color:var(--accent)}
+.swt{background:rgba(120,110,90,.35)}
+.swt.on{background:linear-gradient(90deg,#f2cd6d,#d9a637)}
+.lrow .sc{color:var(--accent)}
+.lrow.me,.lrow.top0{border-color:var(--gold-b);background:rgba(238,194,90,.08)}
+.dots i.on{background:var(--accent)}
+.btnlink{background:linear-gradient(90deg,#f2cd6d,#d9a637);color:#2a1e05}
+.ach.on{border-color:var(--gold-b)}
+.avb.sel,.bsw.sel,.tsw.sel{border-color:var(--accent)}
+.chip b{color:var(--accent)}
+.table::after{border:1.5px solid var(--gold-b)}
+.mine{background:linear-gradient(0deg,rgba(0,0,0,.5),transparent 85%);border-top:1px solid var(--gold-b);padding-top:10px}
+.hand .tl.ok{filter:drop-shadow(0 0 10px var(--accent))}
+.hand .tl.sel{filter:drop-shadow(0 0 14px var(--accent))}
+.msg{background:rgba(238,194,90,.12);border:1px solid var(--gold-b);border-radius:14px;padding:3px 16px;color:var(--accent)}
+.score{background:rgba(0,0,0,.32);border:1px solid var(--gold-b)}
+html[data-mode=light] .score{background:rgba(255,255,255,.55)}
+.score b{color:var(--accent)}
+.modal .box{border:1px solid rgba(238,194,90,.4);box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.modal h2{color:var(--accent)}
+#toast{background:color-mix(in srgb,var(--card) 92%,#000);color:var(--text);border:1px solid var(--gold-b)}
+.eb{font-size:1.2rem;padding:.3em 0}
+#micbtn.live{background:linear-gradient(90deg,#1f9d5c,#3ddc84);color:#04150b}
+.voice-diagnostics{display:none}
+html[data-debug=1] .voice-diagnostics{display:block}
+#l-micbig{width:100%;margin-top:10px}
+#l-micbig.live{background:linear-gradient(90deg,#1f9d5c,#3ddc84);color:#04150b;border:0}
+.linkbtn{color:var(--accent)}
+details.set{background:var(--panel);border:1px solid var(--gold-b)}
+.ad{border:1px dashed var(--gold-b)}
 </style></head><body>
 <section id="home" class="screen on">
   <div class="topbar"><h1 id="ttl"><span data-i="title"></span></h1><div class="tb"><button class="ib" id="b-help" data-ic="help"></button><button class="ib" id="b-music" data-ic="music"></button><button class="ib" id="b-mode" data-ic="sun"></button><button class="ib" id="b-lang" data-i="lang"></button></div></div>
@@ -307,7 +363,7 @@ body:has(#game.on) #ad,body:has(#lobby.on) #ad{display:none}
 <section id="lobby" class="screen">
   <div class="topbar"><button class="ib" id="l-leave" data-ic="back"></button><h2 class="ptitle" data-i="lobby"></h2><button class="ib" id="l-mic" data-ic="mic"></button></div>
   <div class="card ccode"><small data-i="roomcode"></small><div id="l-code" class="code"></div><div id="l-cfg" class="pill"></div><div class="row"><button id="l-share" data-i="invite"></button><button id="l-copy" class="sec" data-i="copycode"></button></div></div>
-  <div class="card"><div id="l-seats"></div><button id="l-start" data-i="start"></button><div id="l-wait" class="wt" data-i="waiting"></div></div>
+  <div class="card"><div id="l-seats"></div><button class="sec" id="l-micbig"></button><button id="l-start" data-i="start"></button><div id="l-wait" class="wt" data-i="waiting"></div></div>
 </section>
 <section id="game" class="screen">
   <div class="topbar gtop"><button class="ib" id="g-leave" data-ic="back"></button><div class="hud"><div class="score" id="score"></div></div><div class="tb"><button class="ib b-3d">2D</button><button class="ib b-rules" data-ic="help"></button><button class="ib" id="g-music" data-ic="music"></button></div></div>
@@ -963,7 +1019,7 @@ const mic = { pm: new Set(), stream: null, muted: false, calls: {}, audio: {}, c
 function loadPeer(cb) { if (window.Peer) return cb(); const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = cb; s.onerror = () => { const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s2.onload = cb; s2.onerror = () => alert(t('noroom')); document.head.appendChild(s2); }; document.head.appendChild(s); }
 function randCode() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 const VX = { pcs: {}, timer: null, permission: 'unknown', error: '' };
-// v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
+// v4.0: professional redesign layer; diagnostics strip behind ?debug=1. Previously v3.6: guest heartbeat (idle-lobby drop fix), live-voice hardening (TLS TURN, relay flag, AUD state).
 function vxSend(rid, m) { const ch = G.net && G.net.chan; if (ch) ch.send(rid, { t: 'sig', vf: G.vid, ...m }); }
 function vxClose(rid) { const e = VX.pcs[rid]; if (e) { try { e.pc.close(); } catch (x) {} delete VX.pcs[rid]; } }
 function vxAudio(rid, stream) {
@@ -1042,7 +1098,9 @@ async function toggleMic() {
   }
   syncMicState();
 }
+const VDEBUG = /[?&]debug=1/.test(location.search);
 async function vxDiagnostics() {
+  if (!VDEBUG) { document.querySelectorAll('.voice-diagnostics').forEach(e => e.remove()); return; }
   if (!G || !G.vid || G.role === 'solo') { document.querySelectorAll('.voice-diagnostics').forEach(e => e.remove()); return; }
   try { if (navigator.permissions) VX.permission = (await navigator.permissions.query({name:'microphone'})).state; } catch(e) {}
   const parts = [];
@@ -1475,7 +1533,7 @@ async function cloudInit() { if (!SB.url) return; readHashSession(); await ensur
 function init() {
   document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tile-hi)"/><stop offset=".55" style="stop-color:var(--tile)"/><stop offset="1" style="stop-color:var(--tile-lo)"/></linearGradient><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pip-hi)"/><stop offset="1" style="stop-color:var(--pip)"/></radialGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="ts" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs></svg>');
   document.documentElement.dataset.d3 = D3 ? '1' : '0';
-  const hero = $('#hero'); if (hero) { const T3 = [[-26, 34, 6, 6, 0], [-8, 6, 5, 3, 1], [22, 42, 4, 2, 2]]; hero.innerHTML = `<svg viewBox="0 0 330 200" width="100%" style="max-width:340px;overflow:visible"><defs><radialGradient id="hg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#7c5cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs><ellipse cx="165" cy="105" rx="160" ry="95" fill="url(#hg)"/>` + [[40, 50, -18, 6, 6, 0], [110, 28, 8, 5, 3, 1], [190, 60, 24, 4, 2, 2], [236, 20, -10, 1, 0, 3]].map(([x, y, r, a, b, k]) => `<g class="float" style="animation-delay:${k * .4}s" transform="translate(${x} ${y}) rotate(${r} 40 40) scale(1.7)">${tileSVG(30, 60, a, b)}</g>`).join('') + '</svg>'; }
+  const hero = $('#hero'); if (hero) { const T3 = [[-26, 34, 6, 6, 0], [-8, 6, 5, 3, 1], [22, 42, 4, 2, 2]]; hero.innerHTML = `<svg viewBox="0 0 330 200" width="100%" style="max-width:340px;overflow:visible"><defs><radialGradient id="hg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#eec25a" stop-opacity=".5"/><stop offset="1" stop-color="#eec25a" stop-opacity="0"/></radialGradient></defs><ellipse cx="165" cy="105" rx="160" ry="95" fill="url(#hg)"/>` + [[40, 50, -18, 6, 6, 0], [110, 28, 8, 5, 3, 1], [190, 60, 24, 4, 2, 2], [236, 20, -10, 1, 0, 3]].map(([x, y, r, a, b, k]) => `<g class="float" style="animation-delay:${k * .4}s" transform="translate(${x} ${y}) rotate(${r} 40 40) scale(1.7)">${tileSVG(30, 60, a, b)}</g>`).join('') + '</svg>'; }
   const bf = $('#b-friend'); if (bf) bf.onclick = () => { const f = $('#friendbox'); f.style.display = f.style.display === 'flex' ? 'none' : 'flex'; };
   const upd3 = () => { document.documentElement.dataset.d3 = D3 ? '1' : '0'; document.querySelectorAll('.b-3d').forEach((b) => (b.textContent = D3 ? '3D' : '2D')); };
   document.querySelectorAll('.b-3d').forEach((b) => (b.onclick = () => { D3 = !D3; LS('dm_3d', D3 ? '1' : '0'); upd3(); if (G.st) render(); }));
@@ -1518,7 +1576,7 @@ Object.assign(T.ar, {
   rkn: ['برونز', 'فضة', 'ذهب', 'بلاتين', 'دايموند', 'ماستر'],
   achn: ['أول فوز', '١٠ انتصارات', '٣ انتصارات ورا بعض', '٢٥ لعبة', 'أول فوز أونلاين', 'هدية ٣ أيام ورا بعض', 'مستوى ٥'],
   music: 'الموسيقى', sfx: 'المؤثرات الصوتية', lightmode: 'الوضع الفاتح', lang2: 'اللغة', board: 'شكل الترابيزة', tiles: 'ألوان القطع', d3: 'عرض ثلاثي الأبعاد', boards: ['كلاسيك', 'نيون', 'خشب', 'محيط', 'كاندي'], tilesn: ['عاجي', 'أسود', 'أزرق', 'ألوان واضحة (لعمى الألوان)'],
-  tut: 'شرح اللعبة', apk: 'حمّل تطبيق الأندرويد', install: 'ثبّت اللعبة على جهازك', installb: 'تثبيت', yourcode: 'كودك', friendsT: 'الأصدقاء', needacct: 'سجّل دخول عشان تضيف أصدقاء وتظهر في الترتيب', signin2: 'سجّل دخول', name2: 'الاسم', accT: 'الحساب', xpgain: 'خبرة', matchxp: 'خبرة المباراة', lvlup: 'ترقية! مستوى', unlocked: 'إنجاز جديد', giftgot: 'استلمت', next: 'التالي', prev: 'السابق', skip: 'تخطي', done: 'يلا نلعب', invitel: 'ادعو صاحبك', online: 'متصل', joinc: 'ادخل بالكود', pos: 'ترتيب', gamesw: 'ماتشات', tiles2: 'قطع', you2: 'أنت', host: 'صاحب الغرفة', cpu: 'كمبيوتر', seatEmpty: 'فاضي', ago: '', roomhint: 'ابعت الكود أو اللينك لصحابك',
+  tut: 'شرح اللعبة', apk: 'حمّل تطبيق الأندرويد', install: 'ثبّت اللعبة على جهازك', installb: 'تثبيت', yourcode: 'كودك', micstart: 'افتح المايك واتكلم 🎙', micon2: 'المايك شغال، اتكلم 🎙', friendsT: 'الأصدقاء', needacct: 'سجّل دخول عشان تضيف أصدقاء وتظهر في الترتيب', signin2: 'سجّل دخول', name2: 'الاسم', accT: 'الحساب', xpgain: 'خبرة', matchxp: 'خبرة المباراة', lvlup: 'ترقية! مستوى', unlocked: 'إنجاز جديد', giftgot: 'استلمت', next: 'التالي', prev: 'السابق', skip: 'تخطي', done: 'يلا نلعب', invitel: 'ادعو صاحبك', online: 'متصل', joinc: 'ادخل بالكود', pos: 'ترتيب', gamesw: 'ماتشات', tiles2: 'قطع', you2: 'أنت', host: 'صاحب الغرفة', cpu: 'كمبيوتر', seatEmpty: 'فاضي', ago: '', roomhint: 'ابعت الكود أو اللينك لصحابك',
   tutS: [['🎯', 'الهدف', 'خلّص كل قطع الدومينو اللي معاك قبل الباقيين، أو خلّي إيدك أخف من إيدهم لما اللعبة تتقفل.'], ['🀄', 'ازاي تلعب', 'اضغط على قطعة منورة (ليها وهج) وهتتحط على طرف الشكل. لو معاكش، بتسحب من الأرضية أو بتفوّت.'], ['🧮', 'النقط', 'في الدومينو المصري: اللي يخلّص بياخد مجموع نقط الباقيين. في ألف فايفز: لو مجموع الأطراف من مضاعفات ٥ بتاخد النقط.'], ['🌍', 'أونلاين', 'اضغط «العب أونلاين» لماتش سريع، أو اعمل غرفة وابعت الكود لصحابك. لو حد فصل، عنده ٣٠ ثانية يرجع.'], ['🎙️', 'كلام وإيموجي', 'افتح المايك عشان تتكلم مع اللاعبين، واستخدم الإيموجي تحت الترابيزة للتفاعل.']]
 });
 Object.assign(T.en, {
@@ -1527,7 +1585,7 @@ Object.assign(T.en, {
   rkn: ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master'],
   achn: ['First win', '10 wins', '3 wins in a row', '25 games', 'First online win', '3-day gift streak', 'Level 5'],
   music: 'Music', sfx: 'Sound effects', lightmode: 'Light mode', lang2: 'Language', board: 'Table theme', tiles: 'Tile colors', d3: '3D view', boards: ['Classic', 'Neon', 'Wood', 'Ocean', 'Candy'], tilesn: ['Ivory', 'Ebony', 'Blue', 'High contrast (color-blind friendly)'],
-  tut: 'How to play', apk: 'Download Android app', install: 'Install the game on your device', installb: 'Install', yourcode: 'Your code', friendsT: 'Friends', needacct: 'Sign in to add friends and appear in the ranking', signin2: 'Sign in', name2: 'Name', accT: 'Account', xpgain: 'XP', matchxp: 'Match XP', lvlup: 'Level up! Level', unlocked: 'Achievement unlocked', giftgot: 'Received', next: 'Next', prev: 'Back', skip: 'Skip', done: "Let's play", invitel: 'Invite a friend', online: 'Online', joinc: 'Join with code', pos: 'Rank', gamesw: 'games', tiles2: 'tiles', you2: 'You', host: 'Host', cpu: 'Computer', seatEmpty: 'Empty', ago: '', roomhint: 'Send the code or link to your friends',
+  tut: 'How to play', apk: 'Download Android app', install: 'Install the game on your device', installb: 'Install', yourcode: 'Your code', micstart: 'Turn on the mic and talk 🎙', micon2: 'Mic is on, talk 🎙', friendsT: 'Friends', needacct: 'Sign in to add friends and appear in the ranking', signin2: 'Sign in', name2: 'Name', accT: 'Account', xpgain: 'XP', matchxp: 'Match XP', lvlup: 'Level up! Level', unlocked: 'Achievement unlocked', giftgot: 'Received', next: 'Next', prev: 'Back', skip: 'Skip', done: "Let's play", invitel: 'Invite a friend', online: 'Online', joinc: 'Join with code', pos: 'Rank', gamesw: 'games', tiles2: 'tiles', you2: 'You', host: 'Host', cpu: 'Computer', seatEmpty: 'Empty', ago: '', roomhint: 'Send the code or link to your friends',
   tutS: [['🎯', 'Goal', 'Get rid of all your tiles before the others, or hold a lighter hand when the game blocks.'], ['🀄', 'How to play', 'Tap a glowing tile and it goes on an open end. No move? Draw from the boneyard or pass.'], ['🧮', 'Scoring', 'Egyptian: the winner scores the opponents\' pips. All Fives: score when the open ends add up to a multiple of 5.'], ['🌍', 'Online', 'Tap "Play online" for a quick match, or create a room and send the code. A dropped player has 30 seconds to return.'], ['🎙️', 'Talk and react', 'Turn on the mic to talk to players, and use the emoji row under the table.']]
 });
 
@@ -1567,7 +1625,7 @@ const BSW = { classic: ['#4a2c15', '#1e0e04'], neon: ['#4a12a0', '#12031f'], woo
 const CBC = { 1: '#0072B2', 2: '#E69F00', 3: '#009E73', 4: '#CC79A7', 5: '#D55E00', 6: '#222222' };
 function applyLook() {
   const h = document.documentElement; h.dataset.mode = PF.mode; h.dataset.theme = BOARDS[PF.board] || 'felt'; h.dataset.tiles = PF.tiles;
-  const mm = document.querySelector('meta[name=theme-color]'); if (mm) mm.content = PF.mode === 'dark' ? '#1a1f55' : '#dfe6ff';
+  const mm = document.querySelector('meta[name=theme-color]'); if (mm) mm.content = PF.mode === 'dark' ? '#171208' : '#f4ecdb';
   const bm = $('#b-mode'); if (bm) bm.innerHTML = PF.mode === 'dark' ? IC.sun : IC.moon;
   document.querySelectorAll('#b-music,#g-music').forEach((b) => (b.innerHTML = PF.music ? IC.music : IC.musicoff));
 }
@@ -1768,6 +1826,7 @@ function showLobby() {
     const badges = (i === 0 ? `<em class="bd host">${t('host')}</em>` : '') + (i === G.seat ? `<em class="bd you">${t('you2')}</em>` : '') + (p.type === 'bot' && !p.empty ? `<em class="bd">${t('cpu')}</em>` : '');
     return `<div class="seat ${p.empty ? 'emp' : ''}">${av}<span class="sn"><b>${p.empty ? t('seatEmpty') : esc(p.name)}</b>${badges}</span>${p.mic ? '<i>🎙</i>' : ''}<i class="dot ${p.empty ? '' : 'on'}"></i></div>`;
   }).join('');
+  const mb = $('#l-micbig'); if (mb) { mb.textContent = (typeof mic !== 'undefined' && mic.stream) ? t('micon2') : t('micstart'); mb.classList.toggle('live', !!(typeof mic !== 'undefined' && mic.stream)); }
   $('#l-start').style.display = G.role === 'host' ? '' : 'none';
   $('#l-wait').style.display = G.role === 'host' ? 'none' : '';
 }
@@ -1784,6 +1843,7 @@ function uiInit() {
   $('#b-lb').onclick = () => openPage('lb'); $('#b-fr').onclick = () => openPage('friends'); $('#b-set').onclick = () => openPage('settings');
   $('#pg-back').onclick = () => show('home');
   $('#l-copy').onclick = () => copyText(G.code); $('#l-mic').onclick = () => toggleMic();
+  const mbb = $('#l-micbig'); if (mbb) mbb.onclick = async () => { await toggleMic(); showLobby(); };
   $('#g-leave').onclick = () => { if (G.role === 'solo' || confirm(t('leave') + '?')) leave(); };
   $('#emojis').innerHTML = ['👍', '😂', '😮', '😡', '👏', '🔥', '❤️', '😭'].map((e) => `<button class="eb">${e}</button>`).join('');
   document.querySelectorAll('#emojis .eb').forEach((b) => (b.onclick = () => sendEmo(b.textContent)));
