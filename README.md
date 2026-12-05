@@ -22,3 +22,13 @@ Plain HTML, CSS and JavaScript in a single `index.html`, a service worker (`sw.j
 
 ## License
 MIT, see [LICENSE](LICENSE).
+
+## TURN setup (voice behind strict NAT)
+
+TURN credentials are not stored in this repo. Without them the game works and uses STUN only.
+Create a free credential at metered.ca, then either:
+
+- copy `config.example.js` to `config.local.js` (git-ignored) and fill it in, before building the APK/Windows app; or
+- open the site once with `#turn=<base64>` appended, where the base64 is of `{"TURN_URL":"...","TURN_USER":"...","TURN_CRED":"..."}`. It is saved in that browser's localStorage.
+
+Note: any browser client that uses TURN can read its credential at runtime, so keep it on a free plan and rotate it if it leaks.
