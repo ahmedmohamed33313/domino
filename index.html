@@ -532,6 +532,7 @@ html[data-mode=light] input,html[data-mode=light] select{background:rgba(255,255
 <div class="modal" id="over"><div class="box"></div></div>
 <div class="modal" id="rules"><div class="box"><h2 data-i="rules"></h2><div class="body"></div><button id="rules-close" data-i="close"></button></div></div>
 <div class="modal" id="tut"><div class="box"></div></div>
+<script src="config.local.js" onerror="void 0"></script>
 <script>/* Fill these later. Empty = placeholders are shown instead. */
 window.DOMINO_CONFIG = {
   SUPABASE_URL: "https://bpcwfgzpaebnjbjozelf.supabase.co",
@@ -542,12 +543,20 @@ window.DOMINO_CONFIG = {
   ADSENSE_SLOT_ROUND: ""     // ad unit id for the between-rounds box
 };
 
-// TURN relay (voice over strict NAT). App fetches fresh iceServers at runtime from TURN_API;
-// the static entries below are only a fallback if the fetch fails.
-window.DOMINO_CONFIG.TURN_API = "https://dominoturn27255.metered.live/api/v1/turn/credentials?apiKey=9d894dcb2b35e40b89cada5c8ad72be34d3a";
-window.DOMINO_CONFIG.TURN_URL = "turn:global.relay.metered.ca:80,turn:global.relay.metered.ca:80?transport=tcp,turn:global.relay.metered.ca:443,turns:global.relay.metered.ca:443?transport=tcp";
-window.DOMINO_CONFIG.TURN_USER = "091d8c557554c5e7f1f7a385";
-window.DOMINO_CONFIG.TURN_CRED = "NBIHSyLlfszObWTb";
+// TURN relay (voice over strict NAT). Credentials are NOT stored in this repo.
+// Supply them per device/build in one of two ways (see README "TURN setup"):
+//   1) config.local.js (git-ignored; copy config.example.js), loaded before this script, or
+//   2) one-time link  <site>/#turn=<base64 of the JSON {TURN_URL,TURN_USER,TURN_CRED}>  (saved in localStorage).
+// Without TURN the app still works and falls back to STUN only (voice may fail behind strict NAT).
+(function () {
+  var K = ['TURN_API', 'TURN_URL', 'TURN_USER', 'TURN_CRED'], L = window.DOMINO_TURN_LOCAL || {};
+  try {
+    var m = /[#&]turn=([^&]+)/.exec(location.hash || '');
+    if (m) { var j = JSON.parse(atob(decodeURIComponent(m[1]))); localStorage.setItem('domino_turn', JSON.stringify(j)); history.replaceState(null, '', location.pathname + location.search); }
+    var st = JSON.parse(localStorage.getItem('domino_turn') || 'null'); if (st) L = st;
+  } catch (e) {}
+  K.forEach(function (k) { if (L[k]) window.DOMINO_CONFIG[k] = String(L[k]); });
+})();
 </script><script>/* Domino engine: pure game logic, JSON-serialisable state. */
 (function (root) {
   const E = {};
